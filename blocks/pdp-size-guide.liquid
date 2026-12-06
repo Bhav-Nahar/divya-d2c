@@ -1,0 +1,429 @@
+{%- doc -%}
+  Size guide: a small "Size guide" link placed at the end of the Size option's
+  label (same line), opening the detail sheet (side sheet on desktop, bottom
+  sheet on phones) with a chart image and/or text.
+  Shown only when the product has a size option (name in "Option names") AND
+  is a ring or a bracelet; rings get the ring guide, bracelets/bangles/cuffs
+  get the bracelet guide. The kind is read from the product type, tags,
+  Shopify category and title, matching whole words (so "Earring" is not a ring).
+{%- enddoc -%}
+
+{%- liquid
+  assign product_resource = closest.product
+  if request.visual_preview_mode and product_resource == blank
+    assign product_resource = collections.all.products.first
+  endif
+
+  # 1. Has a size option?
+  assign names = block.settings.option_names | downcase | split: ','
+  assign has_size = false
+  for option in product_resource.options
+    assign option_name = option | downcase | strip
+    for n in names
+      assign wanted = n | strip
+      if wanted != blank and option_name == wanted
+        assign has_size = true
+      endif
+    endfor
+  endfor
+
+  # 2. Ring or bracelet? Whole-word match over type, tags, category and title.
+  capture haystack
+    echo product_resource.type | append: ' '
+    echo product_resource.tags | join: ' ' | append: ' '
+    echo product_resource.category.name | append: ' '
+    echo product_resource.title
+  endcapture
+  assign words = haystack | downcase | replace: '-', ' ' | replace: ',', ' ' | replace: '/', ' ' | replace: '&', ' ' | replace: '(', ' ' | replace: ')', ' ' | split: ' '
+
+  assign ring_words = block.settings.ring_keywords | downcase | split: ','
+  assign bracelet_words = block.settings.bracelet_keywords | downcase | split: ','
+  assign kind = ''
+  for w in words
+    assign word = w | strip
+    if word == blank
+      continue
+    endif
+    for k in bracelet_words
+      assign key = k | strip
+      assign key_plural = key | append: 's'
+      if key != blank and word == key or word == key_plural
+        assign kind = 'bracelet'
+      endif
+    endfor
+    if kind == ''
+      for k in ring_words
+        assign key = k | strip
+        assign key_plural = key | append: 's'
+        if key != blank and word == key or word == key_plural
+          assign kind = 'ring'
+        endif
+      endfor
+    endif
+  endfor
+
+  if kind == 'ring'
+    assign guide_heading = block.settings.ring_heading
+    assign guide_image = block.settings.ring_image
+    assign guide_content = block.settings.ring_content
+    assign table_head = block.settings.ring_table_headers
+    assign table_rows = block.settings.ring_table_rows
+  elsif kind == 'bracelet'
+    assign guide_heading = block.settings.bracelet_heading
+    assign guide_image = block.settings.bracelet_image
+    assign guide_content = block.settings.bracelet_content
+    assign table_head = block.settings.bracelet_table_headers
+    assign table_rows = block.settings.bracelet_table_rows
+  endif
+-%}
+
+{%- if has_size and kind != '' -%}
+  <script src="{{ 'dialog.js' | asset_url }}" type="module"></script>
+  {% render 'dialog-styles' %}
+
+  <pdp-size-guide
+    class="pdp-size-guide"
+    data-option-names="{{ block.settings.option_names | downcase | escape }}"
+    data-kind="{{ kind }}"
+    {{ block.shopify_attributes }}
+  >
+    <dialog-component class="popup-link">
+      <button type="button" class="pdp-size-guide__link" on:click="/showDialog" data-size-guide-trigger>
+        {{ block.settings.link_label }}
+      </button>
+
+      <dialog
+        ref="dialog"
+        class="popup-link__content dialog-modal color-custom-popover popup-link__content--drawer dialog-drawer"
+        scroll-lock
+        aria-labelledby="SizeGuideHeading-{{ block.id }}"
+      >
+        <div class="popup-link__inner">
+          {%- if guide_image != blank -%}
+            <figure class="pdp-sheet-image pdp-sheet-image--contain">
+              {{ guide_image | image_url: width: 1200 | image_tag: loading: 'lazy', sizes: '(min-width: 750px) 480px, 95vw', widths: '480, 720, 960, 1200', alt: guide_heading }}
+            </figure>
+          {%- endif -%}
+          <h3 id="SizeGuideHeading-{{ block.id }}" class="pdp-size-guide__heading">{{ guide_heading }}</h3>
+          {%- if table_rows != blank -%}
+            {%- assign head_cells = table_head | split: '|' -%}
+            {%- assign row_lines = table_rows | newline_to_br | split: '<br />' -%}
+            <div class="pdp-size-guide__table-wrap">
+              <table class="pdp-size-guide__table">
+                {%- if table_head != blank -%}
+                  <thead>
+                    <tr>
+                      {%- for cell in head_cells -%}<th scope="col">{{ cell | strip }}</th>{%- endfor -%}
+                    </tr>
+                  </thead>
+                {%- endif -%}
+                <tbody>
+                  {%- for line in row_lines -%}
+                    {%- assign clean = line | strip -%}
+                    {%- if clean == blank -%}{%- continue -%}{%- endif -%}
+                    {%- assign cells = clean | split: '|' -%}
+                    <tr>
+                      {%- for cell in cells -%}
+                        {%- if forloop.first -%}<th scope="row">{{ cell | strip }}</th>{%- else -%}<td>{{ cell | strip }}</td>{%- endif -%}
+                      {%- endfor -%}
+                    </tr>
+                  {%- endfor -%}
+                </tbody>
+              </table>
+            </div>
+          {%- endif -%}
+          {%- if guide_content != blank -%}
+            <div class="pdp-size-guide__content rte">{{ guide_content }}</div>
+          {%- endif -%}
+        </div>
+        <button
+          ref="closeButton"
+          on:click="/closeDialog"
+          class="button button-unstyled close-button popup-link__close"
+          aria-label="{{ 'accessibility.close_dialog' | t }}"
+        >
+          {{- 'icon-close.svg' | inline_asset_content -}}
+        </button>
+      </dialog>
+    </dialog-component>
+  </pdp-size-guide>
+
+  <script type="module">
+    if (!customElements.get('pdp-size-guide')) {
+      customElements.define(
+        'pdp-size-guide',
+        class extends HTMLElement {
+          connectedCallback() {
+            this.names = (this.dataset.optionNames || '').split(',').map((s) => s.trim()).filter(Boolean);
+            this.section = this.closest('.shopify-section');
+            this.place();
+            // the variant picker re-renders on selection: re-place the link if it was dropped
+            this.observer = new MutationObserver(() => this.place());
+            if (this.section) this.observer.observe(this.section, { childList: true, subtree: true });
+          }
+
+          disconnectedCallback() {
+            this.observer?.disconnect();
+          }
+
+          place() {
+            const trigger = this.querySelector('[data-size-guide-trigger]') || this.section?.querySelector('[data-size-guide-trigger]');
+            if (!trigger) return;
+            const legend = [...(this.section?.querySelectorAll('variant-picker fieldset legend') || [])].find((l) =>
+              this.names.includes(l.textContent.trim().toLowerCase())
+            );
+            if (!legend) return;
+            const fieldset = legend.closest('fieldset');
+            if (fieldset.querySelector('.pdp-size-guide__row')) return;
+
+            // Same line as the option label: [Size ............ Size guide]
+            const row = document.createElement('div');
+            row.className = 'pdp-size-guide__row';
+            legend.before(row);
+            row.append(legend);
+            const proxy = document.createElement('button');
+            proxy.type = 'button';
+            proxy.className = 'pdp-size-guide__link';
+            proxy.textContent = trigger.textContent.trim();
+            proxy.addEventListener('click', () => trigger.click());
+            row.append(proxy);
+            this.classList.add('is-placed');
+          }
+        }
+      );
+    }
+  </script>
+{%- endif -%}
+
+{% stylesheet %}
+  /* The block's own trigger stays hidden; a proxy link is placed beside the Size label. */
+  .pdp-size-guide [data-size-guide-trigger] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .pdp-size-guide__row {
+    width: 100%;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-basis: 100%;
+    margin-bottom: 0.5rem;
+  }
+
+  .pdp-size-guide__row legend {
+    float: left;
+    margin: 0 !important;
+    padding: 0;
+  }
+
+  .pdp-size-guide__link {
+    flex: none;
+    white-space: nowrap;
+    padding: 0 0 2px;
+    border: 0;
+    border-bottom: 1px solid currentColor;
+    background: none;
+    color: var(--color-foreground);
+    font: inherit;
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .pdp-size-guide__link:hover {
+    opacity: 0.65;
+  }
+
+  .pdp-size-guide__heading {
+    font-size: var(--font-h5--size, 1rem);
+    font-weight: 700;
+    margin: 0 0 0.75rem;
+  }
+
+  .pdp-size-guide__content {
+    font-size: 0.875rem;
+  }
+
+  .pdp-size-guide__content p + p {
+    margin-top: 0.85em;
+  }
+
+  .pdp-size-guide__table-wrap {
+    margin: 0 0 1.5rem;
+    overflow-x: auto;
+  }
+
+  .pdp-size-guide__table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid rgb(var(--color-foreground-rgb) / 0.18);
+    font-size: 0.8125rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pdp-size-guide__table th,
+  .pdp-size-guide__table td {
+    padding: 0.55rem 0.4rem;
+    border-bottom: 1px solid rgb(var(--color-foreground-rgb) / 0.12);
+    font-weight: 400;
+  }
+
+  .pdp-size-guide__table thead th {
+    padding-block: 0.75rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    line-height: 1.3;
+    border-bottom: 1px solid rgb(var(--color-foreground-rgb) / 0.3);
+  }
+
+  .pdp-size-guide__table tbody th {
+    font-weight: 500;
+  }
+
+  .pdp-size-guide__table tbody tr:nth-child(even) {
+    background: rgb(var(--color-foreground-rgb) / 0.025);
+  }
+
+  .pdp-size-guide__content table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+    text-align: center;
+  }
+
+  .pdp-size-guide__content th,
+  .pdp-size-guide__content td {
+    padding: 0.5rem 0.25rem;
+    border-bottom: 1px solid rgb(var(--color-foreground-rgb) / 0.12);
+  }
+
+  .pdp-size-guide__content th {
+    font-weight: 500;
+  }
+
+  .pdp-sheet-image--contain img {
+    object-fit: contain;
+    background: var(--color-background);
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Size guide",
+  "tag": null,
+  "settings": [
+    {
+      "type": "text",
+      "id": "link_label",
+      "label": "Link text",
+      "default": "Size guide"
+    },
+    {
+      "type": "text",
+      "id": "option_names",
+      "label": "Size option names",
+      "info": "Comma separated. The link appears beside an option with one of these names.",
+      "default": "Size, Ring Size, Bracelet Size, Bangle Size, Length"
+    },
+    {
+      "type": "header",
+      "content": "Ring size guide"
+    },
+    {
+      "type": "text",
+      "id": "ring_keywords",
+      "label": "Ring words",
+      "info": "Whole words in the product type, tags, category or title.",
+      "default": "ring, band"
+    },
+    {
+      "type": "text",
+      "id": "ring_heading",
+      "label": "Heading",
+      "default": "Ring size guide"
+    },
+    {
+      "type": "image_picker",
+      "id": "ring_image",
+      "label": "Ring size chart image"
+    },
+    {
+      "type": "text",
+      "id": "ring_table_headers",
+      "label": "Table columns",
+      "info": "Separate columns with |",
+      "default": "Dia. (mm) | Circ. (mm) | Indian size | US size"
+    },
+    {
+      "type": "textarea",
+      "id": "ring_table_rows",
+      "label": "Table rows",
+      "info": "One size per line, columns separated by |",
+      "default": "14.6 | 46.0 | 6 | 3.5\n15.0 | 47.0 | 7 | 4\n15.3 | 48.0 | 8 | 4.5\n15.6 | 49.0 | 9 | 5\n15.9 | 50.0 | 10 | 5.5\n16.2 | 51.0 | 11 | 5.5\n16.6 | 52.0 | 12 | 6\n16.9 | 53.0 | 13 | 6.5\n17.2 | 54.0 | 14 | 7\n17.5 | 55.0 | 15 | 7\n17.8 | 56.0 | 16 | 7.5\n18.1 | 57.0 | 17 | 8\n18.5 | 58.0 | 18 | 8.5\n18.8 | 59.0 | 19 | 9\n19.1 | 60.0 | 20 | 9\n19.4 | 61.0 | 21 | 9.5\n19.7 | 62.0 | 22 | 10\n20.1 | 63.0 | 23 | 10.5\n20.4 | 64.0 | 24 | 11"
+    },
+    {
+      "type": "richtext",
+      "id": "ring_content",
+      "label": "Text",
+      "default": "<p><strong>How to measure:</strong> wrap a thin strip of paper around the base of your finger, mark where it overlaps, and measure that length in millimetres. Match it to the circumference in the chart.</p><p>Measure at the end of the day, when fingers are slightly larger. Between two sizes? Choose the larger one.</p><p>Not sure? Use Talk to us and we'll help you choose.</p>"
+    },
+    {
+      "type": "header",
+      "content": "Bracelet size guide"
+    },
+    {
+      "type": "text",
+      "id": "bracelet_keywords",
+      "label": "Bracelet words",
+      "info": "Whole words in the product type, tags, category or title.",
+      "default": "bracelet, bangle, cuff, kada"
+    },
+    {
+      "type": "text",
+      "id": "bracelet_heading",
+      "label": "Heading",
+      "default": "Bracelet size guide"
+    },
+    {
+      "type": "image_picker",
+      "id": "bracelet_image",
+      "label": "Bracelet size chart image"
+    },
+    {
+      "type": "text",
+      "id": "bracelet_table_headers",
+      "label": "Table columns",
+      "info": "Separate columns with |",
+      "default": "Size | Fit | Wrist (in) | Wrist (cm)"
+    },
+    {
+      "type": "textarea",
+      "id": "bracelet_table_rows",
+      "label": "Table rows",
+      "info": "One size per line, columns separated by |",
+      "default": "14 | XS | 5.5 | 14\n15 | S | 5.9 | 15\n16 | S/M | 6.3 | 16\n17 | M | 6.7 | 17\n18 | M/L | 7.1 | 18\n19 | L | 7.5 | 19\n20 | L/XL | 7.9 | 20\n21 | XL | 8.3 | 21"
+    },
+    {
+      "type": "richtext",
+      "id": "bracelet_content",
+      "label": "Text",
+      "default": "<p><strong>How to measure:</strong> wrap a soft measuring tape or a strip of paper around your wrist, just above the wrist bone, and note the length in centimetres. Match it to the chart.</p><p>For bangles, measure around the widest part of your hand with your fingers brought together.</p><p>Not sure? Use Talk to us and we'll help you choose.</p>"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Size guide",
+      "category": "t:categories.product"
+    }
+  ]
+}
+{% endschema %}

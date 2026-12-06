@@ -66,9 +66,6 @@ class StickyAddToCartComponent extends Component {
   /** @type {number} */
   #currentQuantity = 1;
 
-  /** @type {boolean} */
-  #hiddenByBottom = false;
-
   connectedCallback() {
     super.connectedCallback();
 
@@ -98,6 +95,7 @@ class StickyAddToCartComponent extends Component {
     super.disconnectedCallback();
     this.#buyButtonsIntersectionObserver?.disconnect();
     this.#mainBottomObserver?.disconnect();
+    if (this.#evaluateFrame !== null) cancelAnimationFrame(this.#evaluateFrame);
     this.#abortController.abort();
     if (this.#animationTimeout) {
       clearTimeout(this.#animationTimeout);
@@ -115,58 +113,63 @@ class StickyAddToCartComponent extends Component {
     if (!buyButtonsBlock) return;
 
     // In themes migrated from 2.0, the footer element doesn't exist
-    const footer = document.querySelector('footer') ?? document.querySelector('[class*="footer-group"]');
+    // Prefer the footer section group: a bare `footer` selector also matches
+    // <footer> elements inside content (e.g. review-card authors), which made
+    // the bar hide in the middle of the page.
+    const footer =
+      document.querySelector('.shopify-section-group-footer-group') ??
+      document.querySelector('[class*="footer-group"]') ??
+      document.querySelector('body > footer, #MainContent ~ footer') ??
+      document.querySelector('footer');
     if (!footer) return;
 
-    // Observer for buy buttons visibility
-    this.#buyButtonsIntersectionObserver = new IntersectionObserver((entries) => {
-      const [entry] = entries;
-      if (!entry) return;
+    // One rule decides visibility, re-checked whenever anything may have moved:
+    // show only while the main buy buttons are above the viewport AND the footer
+    // is not on screen. (The previous pair of observers kept separate state and
+    // could leave the bar over the footer, or hidden after scrolling back up.)
+    this.#buyButtonsBlock = buyButtonsBlock;
+    this.#footer = footer;
 
-      // Only show sticky bar if buy buttons have been scrolled past (above viewport)
-      if (!entry.isIntersecting && !this.#isStuck) {
-        // Check if the element is above the viewport (scrolled past) or below (not yet reached)
-        const rect = entry.target.getBoundingClientRect();
-        if (rect.bottom < 0 || rect.top < 0) {
-          if (this.#isChatActive()) return;
-          this.#showStickyBar();
-        }
-        // If rect.top >= 0, element is below viewport - don't show sticky bar yet
-      } else if (entry.isIntersecting && this.#isStuck) {
-        this.#hiddenByBottom = false;
-        this.#hideStickyBar();
-      }
-    });
+    const evaluate = () => this.#scheduleEvaluate();
+    this.#buyButtonsIntersectionObserver = new IntersectionObserver(evaluate);
+    this.#mainBottomObserver = new IntersectionObserver(evaluate, { rootMargin: '200px 0px 0px 0px' });
 
-    // Observer for footer visibility - hides sticky bar at page bottom
-    this.#mainBottomObserver = new IntersectionObserver(
-      (entries) => {
-        const [entry] = entries;
-        if (!entry) return;
-
-        if (entry.isIntersecting && this.#isStuck) {
-          this.#hiddenByBottom = true;
-          this.#hideStickyBar();
-        } else if (!entry.isIntersecting && this.#hiddenByBottom) {
-          // Footer out of view - check if we should show sticky bar again
-          const rect = buyButtonsBlock.getBoundingClientRect();
-          // Only show if buy buttons are above the viewport (scrolled past)
-          if (rect.bottom < 0 || rect.top < 0) {
-            this.#hiddenByBottom = false;
-            if (!this.#isChatActive()) {
-              this.#showStickyBar();
-            }
-          }
-        }
-      },
-      {
-        rootMargin: '200px 0px 0px 0px',
-      }
-    );
+    const { signal } = this.#abortController;
+    // capture: also catches scrolling inside a non-window scroll container
+    document.addEventListener('scroll', evaluate, { passive: true, capture: true, signal });
+    window.addEventListener('resize', evaluate, { passive: true, signal });
 
     this.#buyButtonsIntersectionObserver.observe(buyButtonsBlock);
     this.#mainBottomObserver.observe(footer);
     this.#targetAddToCartButton = productForm.querySelector('[ref="addToCartButton"]');
+    this.#scheduleEvaluate();
+  }
+
+  /** @type {HTMLElement | null} */
+  #buyButtonsBlock = null;
+
+  /** @type {Element | null} */
+  #footer = null;
+
+  /** @type {number | null} */
+  #evaluateFrame = null;
+
+  #scheduleEvaluate() {
+    if (this.#evaluateFrame !== null) return;
+    this.#evaluateFrame = requestAnimationFrame(() => {
+      this.#evaluateFrame = null;
+      this.#evaluateVisibility();
+    });
+  }
+
+  #evaluateVisibility() {
+    if (!this.#buyButtonsBlock || !this.#footer) return;
+    const buttonsAbove = this.#buyButtonsBlock.getBoundingClientRect().bottom < 0;
+    const footerVisible = this.#footer.getBoundingClientRect().top < window.innerHeight;
+    const shouldShow = buttonsAbove && !footerVisible && !this.#isChatActive();
+
+    if (shouldShow && !this.#isStuck) this.#showStickyBar();
+    else if (!shouldShow && this.#isStuck) this.#hideStickyBar();
   }
 
   // Public action handlers

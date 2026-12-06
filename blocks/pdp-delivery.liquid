@@ -1,0 +1,218 @@
+{%- doc -%}
+  Delivery estimate + pincode check for the product page.
+  Days come from a product (or variant) metafield, default custom.estimated_delivery.
+  The date appears only after a valid Indian 6-digit pincode is checked;
+  no courier API is called, so the date shown is an estimate.
+{%- enddoc -%}
+
+{%- liquid
+  assign product_resource = closest.product
+  if request.visual_preview_mode and product_resource == blank
+    assign product_resource = collections.all.products.first
+  endif
+  assign variant = product_resource.selected_or_first_available_variant
+
+  assign path = block.settings.days_metafield | strip | split: '.'
+  assign days = blank
+  if path.size == 2
+    assign days = variant.metafields[path[0]][path[1]].value
+    if days == blank
+      assign days = product_resource.metafields[path[0]][path[1]].value
+    endif
+  endif
+  if days == blank
+    assign days = block.settings.default_days
+  endif
+  assign days = days | plus: 0
+-%}
+
+<pdp-delivery
+  class="pdp-delivery spacing-style"
+  style="{% render 'spacing-style', settings: block.settings %}"
+  data-days="{{ days }}"
+  {{ block.shopify_attributes }}
+>
+  <p class="pdp-delivery__line">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17.5" cy="17.5" r="1.6"/></svg>
+    <strong>{{ block.settings.shipping_text | default: 'Check delivery date' }}</strong>
+  </p>
+
+  <form class="pdp-delivery__form" data-ref="form" novalidate>
+    <label class="visually-hidden" for="PdpPincode-{{ block.id }}">Pincode</label>
+    <input
+      id="PdpPincode-{{ block.id }}"
+      class="pdp-delivery__input"
+      data-ref="input"
+      type="text"
+      inputmode="numeric"
+      autocomplete="postal-code"
+      maxlength="6"
+      pattern="[1-9][0-9]{5}"
+      placeholder="Enter pincode"
+    >
+    <button type="submit" class="pdp-delivery__check">Check</button>
+  </form>
+  <p class="pdp-delivery__result" data-ref="result" role="status" aria-live="polite" hidden></p>
+</pdp-delivery>
+
+<script type="module">
+  if (!customElements.get('pdp-delivery')) {
+    const fmt = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+
+    customElements.define(
+      'pdp-delivery',
+      class extends HTMLElement {
+        connectedCallback() {
+          this.q = (r) => this.querySelector(`[data-ref="${r}"]`);
+          const days = parseInt(this.dataset.days, 10);
+          if (days > 0) {
+            const date = new Date();
+            date.setDate(date.getDate() + days);
+            this.etaText = fmt.format(date);
+          }
+
+          this.q('input').addEventListener('input', (e) => {
+            e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+            // Editing the pincode clears the previous answer.
+            this.q('result').hidden = true;
+          });
+          this.q('form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.check(this.q('input').value);
+          });
+        }
+
+        // The delivery date is shown only after a valid pincode is checked.
+        check(pin) {
+          const result = this.q('result');
+          const ok = /^[1-9][0-9]{5}$/.test(pin);
+          result.hidden = false;
+          result.classList.toggle('is-error', !ok);
+          if (!ok) {
+            result.textContent = 'Please enter a valid 6-digit pincode.';
+            return;
+          }
+          result.textContent = this.etaText ? `Delivery to ${pin} by ${this.etaText}` : `We deliver to ${pin}`;
+        }
+      }
+    );
+  }
+</script>
+
+{% stylesheet %}
+  pdp-delivery {
+    display: block;
+    font-size: 0.8125rem;
+  }
+
+  .pdp-delivery__line {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin: 0 0 0.75rem;
+    line-height: 1.5;
+  }
+
+  .pdp-delivery__line svg {
+    flex: none;
+    margin-top: 1px;
+  }
+
+  .pdp-delivery__line strong {
+    font-weight: 500;
+  }
+
+  .pdp-delivery__form {
+    display: flex;
+    border-bottom: 1px solid rgb(var(--color-foreground-rgb) / 0.35);
+  }
+
+  .pdp-delivery__input {
+    flex: 1;
+    min-width: 0;
+    border: 0 !important;
+    background: transparent !important;
+    padding: 0.5rem 0 !important;
+    font-size: 0.8125rem;
+    letter-spacing: 0.04em;
+    box-shadow: none !important;
+    outline: none;
+  }
+
+  .pdp-delivery__check {
+    border: 0;
+    background: none;
+    padding: 0.5rem 0 0.5rem 1rem;
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-foreground);
+    cursor: pointer;
+  }
+
+  .pdp-delivery__form:focus-within {
+    border-bottom-color: var(--color-foreground);
+  }
+
+  .pdp-delivery__result {
+    margin: 0.5rem 0 0;
+    font-size: 0.8125rem;
+  }
+
+  .pdp-delivery__result.is-error {
+    color: #b3261e;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Delivery & pincode",
+  "tag": null,
+  "settings": [
+    {
+      "type": "text",
+      "id": "shipping_text",
+      "label": "Shipping text",
+      "default": "Free insured shipping"
+    },
+    {
+      "type": "text",
+      "id": "days_metafield",
+      "label": "Delivery days metafield",
+      "info": "namespace.key — read from the variant first, then the product.",
+      "default": "custom.estimated_delivery"
+    },
+    {
+      "type": "number",
+      "id": "default_days",
+      "label": "Days when the metafield is empty",
+      "default": 10
+    },
+    {
+      "type": "header",
+      "content": "t:content.padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    }
+  ],
+  "presets": [{ "name": "Delivery & pincode", "category": "t:categories.product" }]
+}
+{% endschema %}

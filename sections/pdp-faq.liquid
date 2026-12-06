@@ -1,0 +1,331 @@
+{%- doc -%}
+  FAQ section (used on the product page and the homepage). In the product template every product
+  shows the same questions; each question is a block, editable in the theme editor.
+{%- enddoc -%}
+
+{%- liquid
+  assign faq_blocks = section.blocks | where: 'type', 'question'
+-%}
+
+<div
+  class="pdp-faq section section--page-width color-{{ section.settings.color_scheme }}"
+  style="--pdp-faq-pad-top: {{ section.settings.padding_top }}px; --pdp-faq-pad-bottom: {{ section.settings.padding_bottom }}px;"
+>
+  <div class="pdp-faq__inner">
+    <div class="pdp-faq__intro">
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="pdp-faq__eyebrow">{{ section.settings.eyebrow }}</p>
+      {%- endif -%}
+      {%- if section.settings.heading != blank -%}
+        <h2 class="pdp-faq__heading">{{ section.settings.heading }}</h2>
+      {%- endif -%}
+      {%- if section.settings.text != blank -%}
+        <div class="pdp-faq__text rte">{{ section.settings.text }}</div>
+      {%- endif -%}
+      {%- if section.settings.contact_label != blank and section.settings.contact_link != blank -%}
+        <a class="pdp-faq__contact" href="{{ section.settings.contact_link }}"{% if section.settings.contact_link contains 'wa.me' %} target="_blank" rel="noopener"{% endif %}>
+          {{ section.settings.contact_label }}
+        </a>
+      {%- endif -%}
+    </div>
+
+    <div class="pdp-faq__list">
+      {%- for block in faq_blocks -%}
+        {%- if block.settings.question == blank -%}{%- continue -%}{%- endif -%}
+        <details
+          class="pdp-faq__item"
+          {% if section.settings.one_at_a_time %}name="pdp-faq-{{ section.id }}"{% endif %}
+          {% if forloop.first and section.settings.open_first %}open{% endif %}
+          {{ block.shopify_attributes }}
+        >
+          <summary class="pdp-faq__question">
+            <span>{{ block.settings.question }}</span>
+            <span class="pdp-faq__icon" aria-hidden="true"></span>
+          </summary>
+          <div class="pdp-faq__answer rte">{{ block.settings.answer }}</div>
+        </details>
+      {%- endfor -%}
+    </div>
+  </div>
+</div>
+
+{%- if section.settings.structured_data and faq_blocks.size > 0 -%}
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {%- for block in faq_blocks -%}
+          {%- if block.settings.question == blank -%}{%- continue -%}{%- endif -%}
+          {
+            "@type": "Question",
+            "name": {{ block.settings.question | json }},
+            "acceptedAnswer": { "@type": "Answer", "text": {{ block.settings.answer | strip_html | json }} }
+          }{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      ]
+    }
+  </script>
+{%- endif -%}
+
+{% stylesheet %}
+  .pdp-faq {
+    padding-block: var(--pdp-faq-pad-top) var(--pdp-faq-pad-bottom);
+  }
+
+  .pdp-faq__inner {
+    display: grid;
+    gap: 2rem;
+  }
+
+  @media screen and (min-width: 990px) {
+    .pdp-faq__inner {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+      gap: 4rem;
+      align-items: start;
+    }
+
+    .pdp-faq__intro {
+      position: sticky;
+      top: calc(var(--header-height, 0px) - var(--header-top-row-height, 0px) + 2rem);
+    }
+  }
+
+  .pdp-faq__eyebrow {
+    margin: 0 0 0.75rem;
+    font-size: 0.6875rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgb(var(--color-foreground-rgb) / 0.65);
+  }
+
+  .pdp-faq__heading {
+    margin: 0;
+    font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.25rem);
+    line-height: 1.15;
+  }
+
+  .pdp-faq__text {
+    margin-top: 1rem;
+    max-width: 26rem;
+    font-size: 0.9375rem;
+    color: rgb(var(--color-foreground-rgb) / 0.75);
+  }
+
+  .pdp-faq__contact {
+    display: inline-block;
+    margin-top: 1.25rem;
+    padding-bottom: 3px;
+    border-bottom: 1px solid currentColor;
+    color: var(--color-foreground);
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+
+  .pdp-faq__contact:hover {
+    opacity: 0.65;
+  }
+
+  .pdp-faq__list {
+    border-top: 1px solid rgb(var(--color-foreground-rgb) / 0.15);
+  }
+
+  .pdp-faq__item {
+    border-bottom: 1px solid rgb(var(--color-foreground-rgb) / 0.15);
+  }
+
+  .pdp-faq__question {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 1.25rem 0;
+    cursor: pointer;
+    list-style: none;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+
+  .pdp-faq__question::-webkit-details-marker {
+    display: none;
+  }
+
+  .pdp-faq__question:hover span:first-child {
+    opacity: 0.7;
+  }
+
+  .pdp-faq__question:focus-visible {
+    outline: 1px solid var(--color-foreground);
+    outline-offset: 4px;
+  }
+
+  /* plus that turns into a minus */
+  .pdp-faq__icon {
+    position: relative;
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .pdp-faq__icon::before,
+  .pdp-faq__icon::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    background: currentColor;
+    transition: transform 0.25s ease;
+  }
+
+  .pdp-faq__icon::after {
+    transform: rotate(90deg);
+  }
+
+  .pdp-faq__item[open] .pdp-faq__icon::after {
+    transform: rotate(0deg);
+  }
+
+  .pdp-faq__answer {
+    padding: 0 2.5rem 1.5rem 0;
+    font-size: 0.9375rem;
+    line-height: 1.7;
+    color: rgb(var(--color-foreground-rgb) / 0.8);
+  }
+
+  .pdp-faq__answer p + p {
+    margin-top: 0.75em;
+  }
+
+  .pdp-faq__answer a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .pdp-faq__item[open] .pdp-faq__answer {
+      animation: pdpFaqIn 0.3s ease;
+    }
+  }
+
+  @keyframes pdpFaqIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: none; }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "FAQ",
+  "tag": "section",
+  "class": "section-wrapper",
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Small text above heading",
+      "default": "Help"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Frequently asked questions"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text",
+      "default": "<p>Everything you need to know about ordering, delivery, returns and caring for your piece.</p>"
+    },
+    {
+      "type": "text",
+      "id": "contact_label",
+      "label": "Contact link text",
+      "default": "Still have questions? Talk to us"
+    },
+    {
+      "type": "url",
+      "id": "contact_link",
+      "label": "Contact link"
+    },
+    {
+      "type": "checkbox",
+      "id": "open_first",
+      "label": "Open the first question",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "one_at_a_time",
+      "label": "Open one question at a time",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "structured_data",
+      "label": "Add FAQ structured data for search engines",
+      "default": true
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:settings.color_scheme",
+      "default": "scheme-1"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "default": 64
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "default": 64
+    }
+  ],
+  "blocks": [
+    {
+      "type": "question",
+      "name": "Question",
+      "settings": [
+        {
+          "type": "text",
+          "id": "question",
+          "label": "Question",
+          "default": "Question"
+        },
+        {
+          "type": "richtext",
+          "id": "answer",
+          "label": "Answer",
+          "default": "<p>Answer</p>"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "FAQ",
+      "blocks": [
+        { "type": "question" },
+        { "type": "question" },
+        { "type": "question" }
+      ]
+    }
+  ]
+}
+{% endschema %}

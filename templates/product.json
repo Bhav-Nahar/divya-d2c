@@ -51,7 +51,7 @@
             "constrain_to_viewport": false,
             "media_fit": "cover",
             "media_radius": 0,
-            "extend_media": false,
+            "extend_media": true,
             "zoom": true,
             "video_loop": false,
             "hide_variants": true,
@@ -72,7 +72,7 @@
             "custom_width_mobile": 100,
             "height": "fit",
             "details_position": "flex-start",
-            "gap": 28,
+            "gap": 20,
             "sticky_details_desktop": true,
             "background_media": "none",
             "background_color": "",
@@ -100,7 +100,7 @@
                 "align_baseline": false,
                 "horizontal_alignment_flex_direction_column": "flex-start",
                 "vertical_alignment_flex_direction_column": "center",
-                "gap": 12,
+                "gap": 6,
                 "width": "fill",
                 "custom_width": 100,
                 "width_mobile": "fill",
@@ -137,9 +137,9 @@
                     "width": "100%",
                     "max_width": "normal",
                     "alignment": "left",
-                    "type_preset": "h3",
-                    "font": "var(--font-body--family)",
-                    "font_size": "1rem",
+                    "type_preset": "paragraph",
+                    "font": "var(--font-heading--family)",
+                    "font_size": "1.25rem",
                     "line_height": "normal",
                     "letter_spacing": "normal",
                     "case": "none",
@@ -155,46 +155,91 @@
                   },
                   "blocks": {}
                 },
-                "price_tVjtKg": {
-                  "type": "price",
+                "price_row": {
+                  "type": "group",
+                  "name": "Price & rating",
                   "settings": {
-                    "show_sale_price_first": true,
-                    "show_installments": false,
-                    "show_tax_info": false,
-                    "type_preset": "paragraph",
-                    "width": "100%",
-                    "alignment": "left",
-                    "font": "var(--font-body--family)",
-                    "font_size": "1rem",
-                    "line_height": "normal",
-                    "letter_spacing": "normal",
-                    "case": "none",
-                    "text_color": "",
-                    "padding-block-start": 4,
+                    "content_direction": "row",
+                    "vertical_on_mobile": false,
+                    "horizontal_alignment": "space-between",
+                    "vertical_alignment": "center",
+                    "align_baseline": false,
+                    "horizontal_alignment_flex_direction_column": "flex-start",
+                    "vertical_alignment_flex_direction_column": "center",
+                    "gap": 12,
+                    "width": "fill",
+                    "custom_width": 100,
+                    "width_mobile": "fill",
+                    "custom_width_mobile": 100,
+                    "height": "fit",
+                    "custom_height": 100,
+                    "background_media": "none",
+                    "background_color": "",
+                    "video_position": "cover",
+                    "background_image_position": "cover",
+                    "toggle_overlay": false,
+                    "overlay_color": "#00000026",
+                    "overlay_style": "solid",
+                    "gradient_direction": "to top",
+                    "border": "none",
+                    "border_width": 1,
+                    "border_opacity": 100,
+                    "border_color": "",
+                    "border_radius": 0,
+                    "link": "",
+                    "open_in_new_tab": false,
+                    "placeholder": "",
+                    "padding-block-start": 0,
                     "padding-block-end": 0,
                     "padding-inline-start": 0,
                     "padding-inline-end": 0
                   },
-                  "blocks": {}
+                  "block_order": [
+                    "price_tVjtKg",
+                    "rating"
+                  ],
+                  "blocks": {
+                    "price_tVjtKg": {
+                      "type": "price",
+                      "settings": {
+                        "show_sale_price_first": true,
+                        "show_installments": false,
+                        "show_tax_info": false,
+                        "type_preset": "paragraph",
+                        "width": "100%",
+                        "alignment": "left",
+                        "font": "var(--font-body--family)",
+                        "font_size": "0.875rem",
+                        "line_height": "normal",
+                        "letter_spacing": "normal",
+                        "case": "none",
+                        "text_color": "",
+                        "padding-block-start": 0,
+                        "padding-block-end": 0,
+                        "padding-inline-start": 0,
+                        "padding-inline-end": 0
+                      },
+                      "blocks": {}
+                    },
+                    "rating": {
+                      "type": "review",
+                      "settings": {
+                        "stars_style": "shaded",
+                        "show_number": true,
+                        "text_color": "",
+                        "type_preset": "paragraph",
+                        "width": "fit-content",
+                        "alignment": "right"
+                      },
+                      "blocks": {}
+                    }
+                  }
                 }
               },
               "block_order": [
                 "text_xrnftG",
-                "price_tVjtKg"
+                "price_row"
               ]
-            },
-            "divider_VJhene": {
-              "type": "_divider",
-              "name": "t:names.divider",
-              "settings": {
-                "thickness": 1,
-                "corner_radius": "square",
-                "divider_color": "{{ settings.color_palette.color2 }}",
-                "width_percent": 100,
-                "padding-block-start": 0,
-                "padding-block-end": 0
-              },
-              "blocks": {}
             },
             "variant_picker_R3rGDr": {
               "type": "variant-picker",
@@ -262,7 +307,7 @@
                   "type": "add-to-cart",
                   "static": true,
                   "settings": {
-                    "style_class": "button",
+                    "style_class": "button-secondary",
                     "custom_button_background": "{{ settings.color_palette.foreground }}",
                     "custom_button_text": "{{ settings.color_palette.background }}",
                     "custom_button_border": "{{ settings.color_palette.background }}"
@@ -277,13 +322,337 @@
                 }
               },
               "block_order": []
+            },
+            "pdp_info_links": {
+              "type": "group",
+              "name": "Detail links",
+              "settings": {
+                "content_direction": "column",
+                "vertical_on_mobile": true,
+                "horizontal_alignment": "flex-start",
+                "vertical_alignment": "center",
+                "align_baseline": false,
+                "horizontal_alignment_flex_direction_column": "flex-start",
+                "vertical_alignment_flex_direction_column": "center",
+                "gap": 14,
+                "width": "fill",
+                "custom_width": 100,
+                "width_mobile": "fill",
+                "custom_width_mobile": 100,
+                "height": "fit",
+                "custom_height": 100,
+                "background_media": "none",
+                "background_color": "",
+                "video_position": "cover",
+                "background_image_position": "cover",
+                "toggle_overlay": false,
+                "overlay_color": "#00000026",
+                "overlay_style": "solid",
+                "gradient_direction": "to top",
+                "border": "none",
+                "border_width": 1,
+                "border_opacity": 100,
+                "border_color": "",
+                "border_radius": 0,
+                "link": "",
+                "open_in_new_tab": false,
+                "placeholder": "",
+                "padding-block-start": 12,
+                "padding-block-end": 0,
+                "padding-inline-start": 0,
+                "padding-inline-end": 0
+              },
+              "blocks": {
+                "popup_stones": {
+                  "type": "popup-link",
+                  "name": "Materials & Specifications",
+                  "settings": {
+                    "behavior": "drawer",
+                    "heading": "Materials & Specifications",
+                    "type_preset": "",
+                    "padding-block-start": 0,
+                    "padding-block-end": 0,
+                    "padding-inline-start": 0,
+                    "padding-inline-end": 0
+                  },
+                  "blocks": {
+                    "specs": {
+                      "type": "product-specs",
+                      "settings": {
+                        "heading": "Materials &amp; Specifications",
+                        "rows": "Metal | custom.metal\nFinishing | custom.finishing\nTechnique | custom.technique\nGemstone | custom.gemstone\nGemstone Shape | custom.gemstone_shape\nSetting | custom.setting_type\nMetal Weight | custom.metal_weight\nDimensions | custom.dimensions",
+                        "padding-block-start": 0,
+                        "padding-block-end": 0,
+                        "empty_text": "Specifications for this option are coming soon."
+                      },
+                      "blocks": {}
+                    },
+                    "sheet_image": {
+                      "type": "pdp-sheet-image",
+                      "settings": {
+                        "use_product_image": true,
+                        "ratio": "landscape"
+                      },
+                      "blocks": {}
+                    }
+                  },
+                  "block_order": [
+                    "sheet_image",
+                    "specs"
+                  ]
+                },
+                "popup_care": {
+                  "type": "popup-link",
+                  "name": "Material and care",
+                  "settings": {
+                    "behavior": "drawer",
+                    "heading": "Material and care",
+                    "type_preset": "",
+                    "padding-block-start": 0,
+                    "padding-block-end": 0,
+                    "padding-inline-start": 0,
+                    "padding-inline-end": 0
+                  },
+                  "blocks": {
+                    "t0": {
+                      "type": "text",
+                      "settings": {
+                        "text": "<h3>Material and care</h3>",
+                        "width": "100%",
+                        "max_width": "none",
+                        "alignment": "left",
+                        "type_preset": "h5",
+                        "font": "var(--font-body--family)",
+                        "font_size": "0.875rem",
+                        "line_height": "loose",
+                        "letter_spacing": "normal",
+                        "case": "none",
+                        "wrap": "pretty",
+                        "text_color": "",
+                        "background": false,
+                        "background_color": "#00000026",
+                        "corner_radius": 0,
+                        "padding-block-start": 0,
+                        "padding-block-end": 12,
+                        "padding-inline-start": 0,
+                        "padding-inline-end": 0
+                      },
+                      "blocks": {}
+                    },
+                    "t1": {
+                      "type": "text",
+                      "settings": {
+                        "text": "<p>Each piece crafted carefully with materials designed to last and age with you. Preserve your piece by avoiding contact with water, chemicals, perfumes and creams.</p><p>Remove your piece before showering, swimming, intense exercising and store it individually when not worn.</p><p>Clean gently with a microfiber cloth to maintain its brilliance.</p><p>A detailed guide covering cleaning, storage and gemstone care can be found here.</p>",
+                        "width": "100%",
+                        "max_width": "none",
+                        "alignment": "left",
+                        "type_preset": "rte",
+                        "font": "var(--font-body--family)",
+                        "font_size": "0.875rem",
+                        "line_height": "loose",
+                        "letter_spacing": "normal",
+                        "case": "none",
+                        "wrap": "pretty",
+                        "text_color": "",
+                        "background": false,
+                        "background_color": "#00000026",
+                        "corner_radius": 0,
+                        "padding-block-start": 0,
+                        "padding-block-end": 0,
+                        "padding-inline-start": 0,
+                        "padding-inline-end": 0
+                      },
+                      "blocks": {}
+                    },
+                    "sheet_image": {
+                      "type": "pdp-sheet-image",
+                      "settings": {
+                        "use_product_image": true,
+                        "ratio": "landscape"
+                      },
+                      "blocks": {}
+                    }
+                  },
+                  "block_order": [
+                    "sheet_image",
+                    "t0",
+                    "t1"
+                  ]
+                },
+                "popup_shipping": {
+                  "type": "popup-link",
+                  "name": "Shipping, returns & exchanges",
+                  "settings": {
+                    "behavior": "drawer",
+                    "heading": "Shipping, returns & exchanges",
+                    "type_preset": "",
+                    "padding-block-start": 0,
+                    "padding-block-end": 0,
+                    "padding-inline-start": 0,
+                    "padding-inline-end": 0
+                  },
+                  "blocks": {
+                    "t0": {
+                      "type": "text",
+                      "settings": {
+                        "text": "<h3>Shipping, returns &amp; exchanges</h3>",
+                        "width": "100%",
+                        "max_width": "none",
+                        "alignment": "left",
+                        "type_preset": "h5",
+                        "font": "var(--font-body--family)",
+                        "font_size": "0.875rem",
+                        "line_height": "loose",
+                        "letter_spacing": "normal",
+                        "case": "none",
+                        "wrap": "pretty",
+                        "text_color": "",
+                        "background": false,
+                        "background_color": "#00000026",
+                        "corner_radius": 0,
+                        "padding-block-start": 0,
+                        "padding-block-end": 12,
+                        "padding-inline-start": 0,
+                        "padding-inline-end": 0
+                      },
+                      "blocks": {}
+                    },
+                    "t1": {
+                      "type": "text",
+                      "settings": {
+                        "text": "<h4>Shipping</h4><p>Insured, trackable worldwide delivery. Every piece is carefully inspected and securely packed before dispatch.</p><h4>Returns &amp; Exchanges</h4><p>Returns or exchanges are accepted within 7 days of delivery only for manufacturing defects or applicable sizing issues.</p><p>Items must be unworn, unused and undamaged, with original packaging, tags and documents intact.</p><p>Made-to-order and customised pieces are non-returnable unless defective.</p><p>To request a return or exchange, email [email] with your order number and details of the issue. Our team will review and arrange collection where applicable.</p><p>Refunds are issued to the original payment method within 10 business days of inspection.</p><p>Natural variations in gemstones, including colour, inclusions and pattern, are not considered defects.</p>",
+                        "width": "100%",
+                        "max_width": "none",
+                        "alignment": "left",
+                        "type_preset": "rte",
+                        "font": "var(--font-body--family)",
+                        "font_size": "0.875rem",
+                        "line_height": "loose",
+                        "letter_spacing": "normal",
+                        "case": "none",
+                        "wrap": "pretty",
+                        "text_color": "",
+                        "background": false,
+                        "background_color": "#00000026",
+                        "corner_radius": 0,
+                        "padding-block-start": 0,
+                        "padding-block-end": 0,
+                        "padding-inline-start": 0,
+                        "padding-inline-end": 0
+                      },
+                      "blocks": {}
+                    },
+                    "sheet_image": {
+                      "type": "pdp-sheet-image",
+                      "settings": {
+                        "use_product_image": true,
+                        "ratio": "landscape"
+                      },
+                      "blocks": {}
+                    }
+                  },
+                  "block_order": [
+                    "sheet_image",
+                    "t0",
+                    "t1"
+                  ]
+                }
+              },
+              "block_order": [
+                "popup_stones",
+                "popup_care",
+                "popup_shipping"
+              ]
+            },
+            "pdp_description": {
+              "type": "product-description",
+              "name": "Description",
+              "settings": {
+                "text": "{{ closest.product.description }}",
+                "width": "100%",
+                "max_width": "none",
+                "alignment": "center",
+                "type_preset": "rte",
+                "font": "var(--font-body--family)",
+                "font_size": "0.875rem",
+                "line_height": "loose",
+                "letter_spacing": "normal",
+                "case": "none",
+                "wrap": "pretty",
+                "text_color": "",
+                "background": false,
+                "background_color": "#00000026",
+                "corner_radius": 0,
+                "padding-block-start": 12,
+                "padding-block-end": 0,
+                "padding-inline-start": 0,
+                "padding-inline-end": 0
+              },
+              "blocks": {}
+            },
+            "pdp_delivery": {
+              "type": "pdp-delivery",
+              "settings": {
+                "shipping_text": "Free insured shipping",
+                "days_metafield": "custom.estimated_delivery",
+                "default_days": 10,
+                "padding-block-start": 0,
+                "padding-block-end": 0
+              },
+              "blocks": {}
+            },
+            "pdp_actions": {
+              "type": "pdp-actions",
+              "settings": {
+                "show_talk": true,
+                "talk_label": "Talk to us",
+                "whatsapp_number": "917568098536",
+                "whatsapp_message": "I want to know more about this product [product]",
+                "show_share": true,
+                "padding-block-start": 0,
+                "padding-block-end": 0
+              },
+              "blocks": {}
+            },
+            "pdp_look": {
+              "type": "pdp-complete-look",
+              "settings": {
+                "heading": "Complete the look",
+                "metafield": "custom.cross_sell",
+                "limit": 3,
+                "hide_sold_out": true,
+                "padding-block-start": 20,
+                "padding-block-end": 0
+              },
+              "blocks": {}
+            },
+            "pdp_size_guide": {
+              "type": "pdp-size-guide",
+              "settings": {
+                "link_label": "Size guide",
+                "option_names": "Size, Ring Size, Bracelet Size, Bangle Size, Length",
+                "ring_keywords": "ring, band",
+                "ring_heading": "Ring size guide",
+                "bracelet_keywords": "bracelet, bangle, cuff, kada",
+                "bracelet_heading": "Bracelet size guide",
+                "ring_table_headers": "Dia. (mm) | Circ. (mm) | Indian size | US size",
+                "ring_table_rows": "14.6 | 46.0 | 6 | 3.5\n15.0 | 47.0 | 7 | 4\n15.3 | 48.0 | 8 | 4.5\n15.6 | 49.0 | 9 | 5\n15.9 | 50.0 | 10 | 5.5\n16.2 | 51.0 | 11 | 5.5\n16.6 | 52.0 | 12 | 6\n16.9 | 53.0 | 13 | 6.5\n17.2 | 54.0 | 14 | 7\n17.5 | 55.0 | 15 | 7\n17.8 | 56.0 | 16 | 7.5\n18.1 | 57.0 | 17 | 8\n18.5 | 58.0 | 18 | 8.5\n18.8 | 59.0 | 19 | 9\n19.1 | 60.0 | 20 | 9\n19.4 | 61.0 | 21 | 9.5\n19.7 | 62.0 | 22 | 10\n20.1 | 63.0 | 23 | 10.5\n20.4 | 64.0 | 24 | 11",
+                "bracelet_table_headers": "Size | Fit | Wrist (in) | Wrist (cm)",
+                "bracelet_table_rows": "14 | XS | 5.5 | 14\n15 | S | 5.9 | 15\n16 | S/M | 6.3 | 16\n17 | M | 6.7 | 17\n18 | M/L | 7.1 | 18\n19 | L | 7.5 | 19\n20 | L/XL | 7.9 | 20\n21 | XL | 8.3 | 21"
+              },
+              "blocks": {}
             }
           },
           "block_order": [
             "group_icgrde",
-            "divider_VJhene",
             "variant_picker_R3rGDr",
-            "buy_buttons_eYQEYi"
+            "pdp_size_guide",
+            "buy_buttons_eYQEYi",
+            "pdp_delivery",
+            "pdp_actions",
+            "pdp_info_links",
+            "pdp_description",
+            "pdp_look"
           ]
         }
       },
@@ -776,6 +1145,90 @@
         "padding-block-start": 48,
         "padding-block-end": 48
       }
+    },
+    "pdp_faq": {
+      "type": "pdp-faq",
+      "blocks": {
+        "faq_q1": {
+          "type": "question",
+          "settings": {
+            "question": "How long does delivery take?",
+            "answer": "<p>Most orders are delivered within 7–10 business days. Enter your pincode on the product page to see an estimated date for your area. Every order ships free, fully insured and trackable.</p>"
+          }
+        },
+        "faq_q2": {
+          "type": "question",
+          "settings": {
+            "question": "Can I return or exchange my order?",
+            "answer": "<p>Yes. Returns and exchanges are accepted within 7 days of delivery for manufacturing defects or sizing issues. Pieces must be unworn, with tags and original packaging.</p>"
+          }
+        },
+        "faq_q3": {
+          "type": "question",
+          "settings": {
+            "question": "Are made-to-order or personalised pieces returnable?",
+            "answer": "<p>Made-to-order and personalised pieces can't be returned unless they arrive damaged or defective.</p>"
+          }
+        },
+        "faq_q4": {
+          "type": "question",
+          "settings": {
+            "question": "When will I get my refund?",
+            "answer": "<p>Once we receive and check your return, refunds are processed to your original payment method within 10 business days.</p>"
+          }
+        },
+        "faq_q5": {
+          "type": "question",
+          "settings": {
+            "question": "What is the jewellery made of?",
+            "answer": "<p>Our pieces are crafted in sterling silver, finished with 18K or 22K gold plating. Exact metal, finish and stone details for each option are listed under Materials &amp; Specifications.</p>"
+          }
+        },
+        "faq_q6": {
+          "type": "question",
+          "settings": {
+            "question": "How do I care for my jewellery?",
+            "answer": "<p>Keep pieces away from perfume, lotions and water, store them separately in the pouch provided, and wipe gently with a soft dry cloth after wearing.</p>"
+          }
+        },
+        "faq_q7": {
+          "type": "question",
+          "settings": {
+            "question": "Why does my stone look slightly different from the photos?",
+            "answer": "<p>Natural gemstones vary in colour, inclusions and size, so every piece is one of a kind. These small differences are part of their character, not defects.</p>"
+          }
+        },
+        "faq_q8": {
+          "type": "question",
+          "settings": {
+            "question": "Can you help me choose a size or a gift?",
+            "answer": "<p>Of course. Tap <strong>Talk to us</strong> on any product to chat with us on WhatsApp, and we'll help you pick the right size, metal or gift.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "faq_q1",
+        "faq_q2",
+        "faq_q3",
+        "faq_q4",
+        "faq_q5",
+        "faq_q6",
+        "faq_q7",
+        "faq_q8"
+      ],
+      "settings": {
+        "eyebrow": "Help",
+        "heading": "Frequently asked questions",
+        "text": "<p>Everything you need to know about ordering, delivery, returns and caring for your piece.</p>",
+        "contact_label": "Still have questions? Talk to us",
+        "contact_link": "https://wa.me/917568098536?text=Hi%2C%20I%20have%20a%20question",
+        "open_first": false,
+        "one_at_a_time": true,
+        "structured_data": true,
+        "color_scheme": "scheme-1",
+        "padding_top": 64,
+        "padding_bottom": 64
+      }
     }
   },
   "order": [
@@ -784,6 +1237,7 @@
     "reviews",
     "product_recommendations_qggXJq",
     "explore_our_range",
-    "recently_viewed"
+    "recently_viewed",
+    "pdp_faq"
   ]
 }

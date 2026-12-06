@@ -1,0 +1,58 @@
+{%- doc -%}
+  One "Complete the look" card: large image, name, price, metal choice
+  and a quick "+ Add" that adds the chosen variant to the cart in place.
+
+  @param {object} item - product
+{%- enddoc -%}
+
+{%- liquid
+  assign variant = item.selected_or_first_available_variant
+  assign available_variants = item.variants | where: 'available', true
+  assign show_select = false
+  if item.has_only_default_variant == false and available_variants.size > 1
+    assign show_select = true
+  endif
+-%}
+
+<li class="pdp-look__item">
+  <a href="{{ item.url }}" class="pdp-look__media" tabindex="-1" aria-hidden="true">
+    {%- assign img = variant.featured_image | default: item.featured_image -%}
+    {%- if img -%}
+      {{ img | image_url: width: 600 | image_tag: loading: 'lazy', sizes: '(min-width: 750px) 180px, 45vw', widths: '300, 450, 600', alt: '' }}
+    {%- endif -%}
+  </a>
+
+  <div class="pdp-look__body">
+    <a href="{{ item.url }}" class="pdp-look__title">{{ item.title }}</a>
+    <p class="pdp-look__meta">
+      {%- unless item.has_only_default_variant or show_select -%}
+        <span>{{ variant.title }}</span><span aria-hidden="true"> · </span>
+      {%- endunless -%}
+      <span data-look-price>
+        {%- if variant.compare_at_price > variant.price -%}<s>{{ variant.compare_at_price | money }}</s> {% endif -%}
+        {{ variant.price | money }}
+      </span>
+    </p>
+  </div>
+
+  <form class="pdp-look__form" data-look-form novalidate>
+    {%- if show_select -%}
+      <label class="visually-hidden" for="LookVariant-{{ item.id }}">{{ item.options.first }}</label>
+      <select id="LookVariant-{{ item.id }}" name="id" class="pdp-look__select">
+        {%- for v in available_variants -%}
+          <option
+            value="{{ v.id }}"
+            data-price="{% if v.compare_at_price > v.price %}<s>{{ v.compare_at_price | money | escape }}</s> {% endif %}{{ v.price | money | escape }}"
+            {% if v.id == variant.id %}selected{% endif %}
+          >{{ v.title }}</option>
+        {%- endfor -%}
+      </select>
+    {%- else -%}
+      <input type="hidden" name="id" value="{{ variant.id }}">
+    {%- endif -%}
+    <button type="submit" class="pdp-look__add" aria-label="Add {{ item.title | escape }} to cart">
+      <span class="pdp-look__add-label">+ Add</span>
+      <span class="pdp-look__add-done" aria-hidden="true">Added</span>
+    </button>
+  </form>
+</li>

@@ -781,6 +781,74 @@
         "padding-block-start": 40,
         "padding-block-end": 48
       }
+    },
+    "home_faq": {
+      "type": "pdp-faq",
+      "blocks": {
+        "home_faq_q1": {
+          "type": "question",
+          "settings": {
+            "question": "What makes HASTI jewellery different?",
+            "answer": "<p>HASTI brings together natural coloured gemstones, considered design and meticulous craftsmanship. Every piece is thoughtfully designed, with an emphasis on proportion, detail and finish.</p>"
+          }
+        },
+        "home_faq_q2": {
+          "type": "question",
+          "settings": {
+            "question": "Why does HASTI work with coloured gemstones?",
+            "answer": "<p>We see coloured gemstones as more than decorative elements. Their natural variations, depth and individuality make each stone a unique starting point for design.</p>"
+          }
+        },
+        "home_faq_q3": {
+          "type": "question",
+          "settings": {
+            "question": "How does HASTI select its gemstones?",
+            "answer": "<p>Factors such as saturation, clarity, cut, proportions and natural character all influence our selection. We are particularly drawn to stones that have depth and individuality, rather than those that simply appear uniform.</p>"
+          }
+        },
+        "home_faq_q4": {
+          "type": "question",
+          "settings": {
+            "question": "What inspires HASTI's jewellery designs?",
+            "answer": "<p>Our inspiration comes from the relationship between form, material and detail. We explore interesting shapes, unexpected settings and sculptural metalwork to create jewellery that feels distinctive.</p>"
+          }
+        },
+        "home_faq_q5": {
+          "type": "question",
+          "settings": {
+            "question": "Is HASTI jewellery handcrafted?",
+            "answer": "<p>Our jewellery combines precision craftsmanship with detailed hand-finishing. Techniques such as hand setting and mirror polishing help achieve the precision, smoothness and finish that define each piece.</p>"
+          }
+        },
+        "home_faq_q6": {
+          "type": "question",
+          "settings": {
+            "question": "Does sterling silver jewellery tarnish over time?",
+            "answer": "<p>Yes. Sterling silver can naturally tarnish when exposed to air, moisture, chemicals and certain skincare products. With proper storage and regular cleaning, your jewellery can retain its appearance for years.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "home_faq_q1",
+        "home_faq_q2",
+        "home_faq_q3",
+        "home_faq_q4",
+        "home_faq_q5",
+        "home_faq_q6"
+      ],
+      "settings": {
+        "eyebrow": "About HASTI",
+        "heading": "Frequently asked questions",
+        "text": "<p>Our gemstones, our design and how each piece is made.</p>",
+        "contact_label": "Still have questions? Talk to us",
+        "contact_link": "https://wa.me/917568098536?text=Hi%2C%20I%20have%20a%20question",
+        "open_first": false,
+        "one_at_a_time": true,
+        "structured_data": true,
+        "color_scheme": "scheme-1",
+        "padding_top": 64,
+        "padding_bottom": 64
+      }
     }
   },
   "order": [
@@ -795,6 +863,7 @@
     "reviews",
     "bespoke",
     "journal",
+    "home_faq",
     "newsletter"
   ]
 }

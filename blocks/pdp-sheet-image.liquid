@@ -1,0 +1,97 @@
+{%- doc -%}
+  Edge-to-edge image at the top of a side sheet (popup-link drawer).
+  Uses the uploaded image, or falls back to the product's image
+  (selected variant first) when "Use product image" is on.
+{%- enddoc -%}
+
+{%- liquid
+  assign img = block.settings.image
+  if img == blank and block.settings.use_product_image
+    assign product_resource = closest.product
+    if request.visual_preview_mode and product_resource == blank
+      assign product_resource = collections.all.products.first
+    endif
+    assign img = product_resource.selected_or_first_available_variant.featured_image | default: product_resource.featured_image
+  endif
+-%}
+
+{%- if img != blank -%}
+  <figure
+    class="pdp-sheet-image pdp-sheet-image--{{ block.settings.ratio }}"
+    {{ block.shopify_attributes }}
+  >
+    {{
+      img
+      | image_url: width: 1200
+      | image_tag: loading: 'lazy', sizes: '(min-width: 750px) 480px, 95vw', widths: '480, 720, 960, 1200', alt: img.alt
+    }}
+  </figure>
+{%- endif -%}
+
+{% stylesheet %}
+  .pdp-sheet-image {
+    --sheet-pad-top: var(--padding-4xl);
+    --sheet-pad-x: var(--padding-xl);
+    margin: calc(-1 * var(--sheet-pad-top)) calc(-1 * var(--sheet-pad-x)) 1.75rem;
+    overflow: hidden;
+    background: rgb(var(--color-foreground-rgb) / 0.04);
+  }
+
+  @media screen and (min-width: 750px) {
+    .pdp-sheet-image {
+      --sheet-pad-top: var(--padding-5xl);
+      --sheet-pad-x: var(--padding-5xl);
+    }
+  }
+
+  .pdp-sheet-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .pdp-sheet-image--landscape {
+    aspect-ratio: 4 / 3;
+  }
+
+  .pdp-sheet-image--square {
+    aspect-ratio: 1;
+  }
+
+  .pdp-sheet-image--portrait {
+    aspect-ratio: 4 / 5;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Sheet image",
+  "tag": null,
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "Image"
+    },
+    {
+      "type": "checkbox",
+      "id": "use_product_image",
+      "label": "Use product image when no image is chosen",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "ratio",
+      "label": "Shape",
+      "options": [
+        { "value": "landscape", "label": "Landscape (4:3)" },
+        { "value": "square", "label": "Square" },
+        { "value": "portrait", "label": "Portrait (4:5)" }
+      ],
+      "default": "landscape"
+    }
+  ],
+  "presets": [{ "name": "Sheet image", "category": "t:categories.product" }]
+}
+{% endschema %}

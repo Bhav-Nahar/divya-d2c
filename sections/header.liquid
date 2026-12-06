@@ -1298,6 +1298,8 @@
       if (value !== last || wrapper.style.getPropertyValue('--header-top-row-height') === '') {
         last = value;
         wrapper.style.setProperty('--header-top-row-height', value + 'px');
+        // Also on <body>, so sticky page content (product gallery/details) can sit right under the collapsed header.
+        document.body.style.setProperty('--header-top-row-height', value + 'px');
       }
     };
 

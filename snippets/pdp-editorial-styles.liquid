@@ -1,0 +1,623 @@
+{%- doc -%}
+  Editorial styling for the product page's right-hand details column:
+  narrow quiet column, text-style variant options, outlined Add to cart,
+  solid Buy it now, small uppercase underlined detail links that open drawers.
+  Rendered only by sections/product-information.liquid.
+{%- enddoc -%}
+
+<style>
+  .product-information .product-details {
+    --pdp-ink: var(--color-foreground);
+    --pdp-muted: rgb(var(--color-foreground-rgb) / 0.62);
+    --pdp-line: rgb(var(--color-foreground-rgb) / 0.18);
+  }
+
+  @media screen and (min-width: 750px) {
+    .product-information .product-details > .group-block,
+    .product-information .product-details > * {
+      max-width: 23rem;
+    }
+  }
+
+  /* Title and price: small, calm */
+  .product-information .product-details h1 {
+    font-size: inherit;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    line-height: 1.3;
+    margin: 0;
+  }
+
+  .product-information .product-details product-price .price {
+    font-size: 0.875rem;
+    letter-spacing: 0.02em;
+  }
+
+  /* Short description under the price */
+  .product-information .product-details .text-block[class*='pdp_summary'] {
+    color: var(--pdp-muted);
+  }
+
+  .product-information .product-details .text-block[class*='pdp_summary']:has(p:empty) {
+    display: none;
+  }
+
+  /* Variant options as underlined text, not pills */
+  .product-information .variant-option--buttons,
+  .product-information .variant-option--equal-width-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0.25rem 1.5rem;
+  }
+
+  .product-information .variant-option--buttons legend {
+    flex-basis: 100%;
+  }
+
+  .product-information .variant-option--buttons legend {
+    font-size: 0.8125rem;
+    margin-bottom: 0.5rem;
+    color: var(--pdp-ink);
+  }
+
+  .product-information .variant-option--buttons .variant-option__button-label {
+    flex: 0 0 auto;
+    min-width: 0 !important;
+    width: auto;
+    justify-content: flex-start;
+    min-height: 0;
+    padding: 0.25rem 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--pdp-muted);
+    font-size: 0.875rem;
+  }
+
+  .product-information .variant-option--buttons .variant-option__button-label__pill {
+    display: none;
+  }
+
+  .product-information .variant-option--buttons .variant-option__button-label__text {
+    border-bottom: 1px solid transparent;
+    padding-bottom: 2px;
+    transition: border-color var(--animation-speed) var(--animation-easing),
+      color var(--animation-speed) var(--animation-easing);
+  }
+
+  .product-information .variant-option--buttons .variant-option__button-label:hover,
+  .product-information .variant-option--buttons .variant-option__button-label:has(input:checked) {
+    color: var(--pdp-ink);
+    background: none;
+  }
+
+  .product-information .variant-option--buttons .variant-option__button-label:has(input:checked) .variant-option__button-label__text {
+    border-bottom-color: currentColor;
+  }
+
+  .product-information .variant-option--buttons .variant-option__button-label:has(input:focus-visible) {
+    outline: 1px solid var(--pdp-ink);
+    outline-offset: 3px;
+  }
+
+  /* Buy buttons: no quantity, full width, thin uppercase */
+  .product-information .product-details .quantity-selector-wrapper {
+    display: none;
+  }
+
+  .product-information .product-details .product-form-buttons {
+    gap: 0.75rem;
+  }
+
+  .product-information .product-details .add-to-cart-button,
+  .product-information .product-details .shopify-payment-button__button--unbranded {
+    width: 100%;
+    min-height: 2.75rem;
+    padding-block: 0.75rem;
+    border-radius: 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .product-information .product-details .add-to-cart-button {
+    --button-color: var(--pdp-ink);
+    --button-background-color: transparent;
+    --button-border-color: var(--pdp-ink);
+    --button-border-width: 1px;
+  }
+
+  .product-information .product-details .add-to-cart-button:hover {
+    --button-color: var(--color-background);
+    --button-background-color: var(--pdp-ink);
+  }
+
+  .product-information .product-details .add-to-cart-button .add-to-cart-icon {
+    display: none;
+  }
+
+  .product-information .product-details .shopify-payment-button__button--unbranded {
+    --button-color: var(--color-background);
+    --button-background-color: var(--pdp-ink);
+    --button-border-color: var(--pdp-ink);
+  }
+
+  .product-information .product-details .shopify-payment-button__button--unbranded:hover:not([disabled]) {
+    --button-color: var(--color-background);
+    --button-background-color: rgb(var(--color-foreground-rgb) / 0.85);
+  }
+
+  /* Detail links: small uppercase underlined, open a drawer */
+  .product-information .product-details .popup-link__button {
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--pdp-ink);
+    padding: 0 0 3px;
+    border-bottom: 1px solid currentColor;
+    line-height: 1.4;
+  }
+
+  .product-information .product-details .popup-link__button svg {
+    display: none;
+  }
+
+  .product-information .product-details .popup-link__button:hover {
+    opacity: 0.65;
+  }
+
+  .product-information .popup-link__content--drawer .popup-link__inner {
+    font-size: 0.875rem;
+  }
+
+  .product-information .popup-link__content--drawer .popup-link__inner a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Long description: centred, airy */
+  .product-information .product-details .product-description,
+  .product-information .product-details [class*='pdp_description'] {
+    text-align: center;
+  }
+
+  .product-information .product-details [class*='pdp_description'] p + p {
+    margin-top: 1em;
+  }
+
+  .product-information .product-details [class*='pdp_description'] em {
+    color: var(--pdp-muted);
+  }
+
+  @media screen and (max-width: 749px) {
+    .product-information .product-details [class*='pdp_description'] {
+      text-align: left;
+    }
+  }
+</style>
+
+<style>
+  .product-information .popup-link__content--drawer .popup-link__inner p + p {
+    margin-top: 0.85em;
+  }
+
+  .product-information .popup-link__content--drawer .popup-link__inner h4 {
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin: 1.75em 0 0.6em;
+  }
+
+  .product-information .popup-link__content--drawer .popup-link__inner h4:first-child {
+    margin-top: 0;
+  }
+</style>
+
+<style>
+  /* Spec rows: label column + value */
+  .product-information .popup-link__content--drawer .popup-link__inner > :not(.pdp-size-guide__content) p:has(> strong:first-child) {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: 1rem;
+    margin: 0;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid rgb(var(--color-foreground-rgb) / 0.12);
+  }
+
+  .product-information .popup-link__content--drawer .popup-link__inner > :not(.pdp-size-guide__content) p:has(> strong:first-child) strong {
+    font-weight: 500;
+  }
+
+  .product-information .popup-link__content--drawer .popup-link__inner > :not(.pdp-size-guide__content) p:has(> strong:first-child) + p:not(:has(> strong)) {
+    display: none;
+  }
+</style>
+
+<style>
+  /* Tighter side margins on the product section (theme default is 40px desktop / 20px mobile) */
+  .product-information.section {
+    --page-margin: 16px;
+  }
+
+  @media screen and (min-width: 750px) {
+    .product-information.section {
+      --page-margin: 24px;
+    }
+  }
+</style>
+
+<style>
+  @media screen and (min-width: 750px) {
+    .product-information .product-details > .group-block,
+    .product-information .product-details > * {
+      margin-inline-start: auto;
+    }
+  }
+</style>
+
+<style>
+  /* Give the gallery the room: details column sized to its 23rem content + half the gap */
+  @media screen and (min-width: 750px) {
+    .product-information .product-information__grid.product-information--media-left:not(.product-information__grid--half, .product-information--media-none) {
+      grid-template-columns: 1fr min(42vw, calc(23rem + var(--gap, 0px) / 2));
+    }
+
+    .product-information .product-information__grid.product-information--media-right:not(.product-information__grid--half, .product-information--media-none) {
+      grid-template-columns: min(42vw, calc(23rem + var(--gap, 0px) / 2)) 1fr;
+    }
+  }
+</style>
+
+<style>
+  /*
+   * The stuck header collapses to its menu row (the top row slides away), but
+   * --header-height is the full height. Pin the gallery's first image and the
+   * details column right under what is actually visible, and use the same
+   * offset before and after the header sticks so nothing jumps.
+   */
+  body:has(#header-group #header-component[sticky='always'][data-sticky-state]) .product-information .media-gallery--sticky-first-image,
+  body:has(#header-group #header-component[sticky='always'][data-sticky-state]) .product-information .product-details.sticky-content--desktop {
+    --sticky-header-offset: calc(var(--header-height) - var(--header-top-row-height, 0px));
+  }
+</style>
+
+<style>
+  /* Bold panel titles inside the side sheets */
+  .product-information .popup-link__content--drawer .popup-link__inner h3,
+  .product-information .popup-link__content--drawer .product-specs__heading {
+    font-weight: 700;
+  }
+</style>
+
+<style>
+  /*
+   * Metal swatches: options whose value names a metal render as a small
+   * metallic disc (drawn on the label text, which exists for sold-out values
+   * too) with the name beneath; the selected one gets a fine ring.
+   * Other options (e.g. Size) keep the underlined-text style.
+   */
+  .product-information .variant-option__button-label:is(:has(input[value*='gold' i]), :has(input[value*='silver' i]), :has(input[value*='platinum' i])) {
+    --metal: linear-gradient(135deg, #f4f4f2 0%, #c9cacb 38%, #fbfbfa 55%, #a9abad 100%);
+    --ring: transparent;
+    padding: 0.25rem 0.125rem !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    overflow: visible;
+  }
+
+  .product-information .variant-option__button-label:has(input[value*='gold' i]) {
+    --metal: linear-gradient(135deg, #f7e6a8 0%, #d4af37 38%, #fff3c4 55%, #b8892b 100%);
+  }
+
+  .product-information .variant-option__button-label:has(input[value*='rose' i]) {
+    --metal: linear-gradient(135deg, #f6d5c8 0%, #d79a86 38%, #fbe5dc 55%, #b9735f 100%);
+  }
+
+  .product-information .variant-option__button-label:has(input[value*='white gold' i]),
+  .product-information .variant-option__button-label:has(input[value*='platinum' i]) {
+    --metal: linear-gradient(135deg, #fafafa 0%, #dcdcdc 38%, #ffffff 55%, #bdbdbd 100%);
+  }
+
+  .product-information .variant-option__button-label:is(:has(input[value*='gold' i]), :has(input[value*='silver' i]), :has(input[value*='platinum' i])):has(input:checked) {
+    --ring: var(--color-foreground);
+  }
+
+  /* hide the sliding pill and the theme's sold-out strike line for metals */
+  .product-information .variant-option__button-label:is(:has(input[value*='gold' i]), :has(input[value*='silver' i]), :has(input[value*='platinum' i])) :is(.variant-option__button-label__pill, svg) {
+    display: none !important;
+  }
+
+  .product-information .variant-option__button-label:is(:has(input[value*='gold' i]), :has(input[value*='silver' i]), :has(input[value*='platinum' i])) .variant-option__button-label__text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.75rem;
+    border-bottom: 0 !important;
+    padding-bottom: 0;
+    text-decoration: none !important;
+  }
+
+  .product-information .variant-option__button-label:is(:has(input[value*='gold' i]), :has(input[value*='silver' i]), :has(input[value*='platinum' i])) .variant-option__button-label__text::before {
+    content: '';
+    display: block;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: var(--metal);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08), 0 0 0 3px var(--color-background), 0 0 0 4px var(--ring);
+    transition: box-shadow var(--animation-speed) var(--animation-easing), scale var(--animation-speed) var(--animation-easing);
+  }
+
+  .product-information .variant-option__button-label:is(:has(input[value*='gold' i]), :has(input[value*='silver' i]), :has(input[value*='platinum' i])):hover .variant-option__button-label__text::before {
+    scale: 1.06;
+  }
+
+  /* Sold-out metal: muted disc with a fine diagonal line */
+  .product-information .variant-option__button-label:has(input[data-option-available='false']) .variant-option__button-label__text::before {
+    opacity: 0.5;
+    background: linear-gradient(135deg, transparent 47%, rgb(var(--color-foreground-rgb) / 0.7) 48%, rgb(var(--color-foreground-rgb) / 0.7) 52%, transparent 53%), var(--metal);
+  }
+
+  .product-information .variant-option__button-label:has(input[data-option-available='false']) .variant-option__button-label__text {
+    color: rgb(var(--color-foreground-rgb) / 0.45);
+  }
+</style>
+
+<style>
+  /* No theme box/border layers around metal swatches */
+  .product-information .variant-option__button-label:is(:has(input[value*='gold' i]), :has(input[value*='silver' i]), :has(input[value*='platinum' i]))::before,
+  .product-information .variant-option__button-label:is(:has(input[value*='gold' i]), :has(input[value*='silver' i]), :has(input[value*='platinum' i]))::after {
+    display: none !important;
+  }
+
+  .product-information .variant-option__button-label:is(:has(input[value*='gold' i]), :has(input[value*='silver' i]), :has(input[value*='platinum' i])):has(input:checked) .variant-option__button-label__text {
+    color: var(--color-foreground);
+  }
+</style>
+
+<style>
+  /* Close button stays legible over the sheet image */
+  .product-information .popup-link__content--drawer .popup-link__close {
+    z-index: 2;
+    top: 0.75rem;
+    right: 0.75rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.85);
+    opacity: 1;
+    display: grid;
+    place-items: center;
+  }
+
+  .product-information .popup-link__content--drawer .popup-link__inner {
+    position: relative;
+  }
+</style>
+
+<style>
+  /* Phones: the detail sheets slide up from the bottom instead of from the side */
+  @keyframes pdpSheetUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  @keyframes pdpSheetDown {
+    from { transform: translateY(0); }
+    to { transform: translateY(100%); }
+  }
+
+  @media screen and (max-width: 749px) {
+    .product-information .popup-link__content--drawer {
+      inset: auto 0 0 0;
+      width: 100%;
+      max-width: 100%;
+      height: auto;
+      max-height: 88dvh;
+      margin: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border-radius: 16px 16px 0 0;
+      padding: 1.75rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+      overflow-x: hidden;
+    }
+
+    .product-information .popup-link__content--drawer:modal {
+      max-height: 88dvh;
+    }
+
+    .product-information .popup-link__content--drawer[open] {
+      animation: pdpSheetUp 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    }
+
+    .product-information .popup-link__content--drawer[open].dialog-closing {
+      animation: pdpSheetDown 0.22s ease-in forwards;
+    }
+
+    /* grab handle, laid over the top of the sheet */
+    .product-information .popup-link__content--drawer::before {
+      content: '';
+      position: absolute;
+      z-index: 3;
+      top: 0.5rem;
+      left: 50%;
+      width: 2.5rem;
+      height: 4px;
+      margin-left: -1.25rem;
+      border-radius: 2px;
+      background: rgb(255 255 255 / 0.9);
+      box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
+    }
+
+    .product-information .popup-link__content--drawer .pdp-sheet-image {
+      --sheet-pad-top: 1.75rem;
+      --sheet-pad-x: 1.25rem;
+      border-radius: 16px 16px 0 0;
+    }
+  }
+</style>
+
+<style>
+  /*
+   * Phones: sticky add-to-cart in the page's own language — cream bar with a
+   * hairline, name on one line, metal dot · metal · price beneath, and the same
+   * square dark ADD TO CART as the main button. Desktop keeps its floating bar.
+   */
+  @media screen and (max-width: 749px) {
+    .sticky-add-to-cart__bar {
+      background: var(--color-background) !important;
+      color: var(--color-foreground) !important;
+      box-shadow: 0 -1px 0 rgb(var(--color-foreground-rgb) / 0.12), 0 -8px 24px rgb(0 0 0 / 0.06) !important;
+      padding: 0.625rem 1rem calc(0.625rem + env(safe-area-inset-bottom)) !important;
+      gap: 0.875rem !important;
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'info button' 'price button';
+      align-items: center;
+      row-gap: 0.125rem !important;
+    }
+
+    .sticky-add-to-cart__bar::before {
+      display: none !important;
+    }
+
+    .sticky-add-to-cart__bar .sticky-add-to-cart__info {
+      grid-area: info;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .sticky-add-to-cart__bar .sticky-add-to-cart__title {
+      display: block !important;
+      margin: 0;
+      color: var(--color-foreground) !important;
+      font-size: 0.875rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* hide the theme's separate variant line; the metal sits in the price row */
+    .sticky-add-to-cart__bar .sticky-add-to-cart__variant {
+      display: none !important;
+    }
+
+    .sticky-add-to-cart__bar .sticky-add-to-cart__price {
+      grid-area: price;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-width: 0;
+      color: rgb(var(--color-foreground-rgb) / 0.7) !important;
+      font-size: 0.75rem !important;
+    }
+
+    .sticky-add-to-cart__bar .sticky-add-to-cart__metal-dot {
+      flex: none;
+      width: 0.75rem;
+      height: 0.75rem;
+      border-radius: 50%;
+      background: var(--metal);
+      box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1);
+    }
+
+    .sticky-add-to-cart__bar .sticky-add-to-cart__button {
+      grid-area: button;
+      width: auto !important;
+      min-width: 9.5rem;
+      height: 3rem !important;
+      padding-inline: 1.25rem !important;
+      border-radius: 0 !important;
+      background: var(--color-foreground) !important;
+      color: var(--color-background) !important;
+      border: 1px solid var(--color-foreground) !important;
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .sticky-add-to-cart__bar .sticky-add-to-cart__button .svg-wrapper {
+      display: none;
+    }
+
+    .sticky-add-to-cart__bar .add-to-cart-text__content {
+      display: inline !important;
+    }
+  }
+
+  .sticky-add-to-cart__bar { --metal: linear-gradient(135deg, #f4f4f2 0%, #c9cacb 38%, #fbfbfa 55%, #a9abad 100%); }
+  .sticky-add-to-cart__bar[data-metal='gold'] { --metal: linear-gradient(135deg, #f7e6a8 0%, #d4af37 38%, #fff3c4 55%, #b8892b 100%); }
+  .sticky-add-to-cart__bar[data-metal='rose'] { --metal: linear-gradient(135deg, #f6d5c8 0%, #d79a86 38%, #fbe5dc 55%, #b9735f 100%); }
+  .sticky-add-to-cart__bar[data-metal='white'] { --metal: linear-gradient(135deg, #fafafa 0%, #dcdcdc 38%, #ffffff 55%, #bdbdbd 100%); }
+</style>
+
+<script type="module">
+  // Phone sticky bar: metal dot + name in the price row, and tap-to-scroll back to the options.
+  const bar = document.querySelector('.sticky-add-to-cart__bar');
+  if (bar) {
+    const variantEl = bar.querySelector('.sticky-add-to-cart__variant');
+    const priceEl = bar.querySelector('.sticky-add-to-cart__price');
+
+    const metalOf = (t) => {
+      const s = (t || '').toLowerCase();
+      if (s.includes('rose')) return 'rose';
+      if (s.includes('white gold') || s.includes('platinum')) return 'white';
+      if (s.includes('gold')) return 'gold';
+      if (s.includes('silver')) return 'silver';
+      return '';
+    };
+
+    const sync = () => {
+      const title = (variantEl?.textContent || '').trim();
+      const metal = metalOf(title);
+      let tag = bar.querySelector('.sticky-add-to-cart__meta');
+      if (!title) { tag?.remove(); bar.removeAttribute('data-metal'); return; }
+      if (!tag) {
+        tag = document.createElement('span');
+        tag.className = 'sticky-add-to-cart__meta';
+        tag.style.cssText = 'display:inline-flex;align-items:center;gap:.4rem;white-space:nowrap';
+        priceEl?.prepend(tag);
+      }
+      tag.innerHTML = (metal ? '<span class="sticky-add-to-cart__metal-dot" aria-hidden="true"></span>' : '') +
+        `<span>${title.replace(/[<>&]/g, '')}</span><span aria-hidden="true">·</span>`;
+      if (metal) bar.dataset.metal = metal; else bar.removeAttribute('data-metal');
+    };
+
+    sync();
+    if (variantEl) new MutationObserver(sync).observe(variantEl, { childList: true, characterData: true, subtree: true });
+    if (priceEl) new MutationObserver(() => { if (!priceEl.querySelector('.sticky-add-to-cart__meta')) sync(); }).observe(priceEl, { childList: true });
+
+    bar.querySelector('.sticky-add-to-cart__info')?.addEventListener('click', () => {
+      const picker = document.querySelector('.product-information variant-picker');
+      if (!picker) return;
+      const y = picker.getBoundingClientRect().top + window.scrollY - 120;
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    });
+  }
+</script>
+
+<style>
+  /* Desktop (hover devices): detail-link underline appears on hover, drawn left to right.
+     Touch screens keep the permanent underline so the links still read as tappable. */
+  @media (hover: hover) and (pointer: fine) {
+    .product-information .product-details .popup-link__button {
+      border-bottom: 0;
+      padding-bottom: 3px;
+      background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat;
+      transition: background-size 0.3s ease;
+    }
+
+    .product-information .product-details .popup-link__button:hover,
+    .product-information .product-details .popup-link__button:focus-visible {
+      background-size: 100% 1px;
+      opacity: 1;
+    }
+  }
+</style>

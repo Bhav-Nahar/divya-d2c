@@ -54,7 +54,7 @@
     flex-direction: column;
     align-items: center;
     gap: 0.75rem;
-    max-width: 38rem;
+    max-width: 32rem;
     margin-inline: auto;
     padding-block: 1rem;
     text-align: center;
@@ -62,12 +62,13 @@
 
   .newsletter__heading {
     margin: 0;
-    font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.75rem);
-    line-height: 1.2;
+    font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.25rem);
+    line-height: 1.15;
   }
 
   .newsletter__text {
     margin: 0;
+    max-width: 30rem;
     font-size: 0.9375rem;
     line-height: 1.6;
     opacity: 0.75;
@@ -76,14 +77,17 @@
 
   .newsletter__form {
     width: 100%;
-    margin-block-start: 0.75rem;
+    margin-block-start: 1.25rem;
   }
 
+  /* One underlined line: email on the left, the button as text on the right. */
   .newsletter__field {
     display: flex;
+    align-items: center;
+    gap: 1rem;
     width: 100%;
-    border: 1px solid rgb(from currentcolor r g b / 0.35);
-    background: transparent;
+    border-bottom: 1px solid rgb(from currentcolor r g b / 0.35);
+    transition: border-color 0.2s ease;
   }
 
   .newsletter__field:focus-within {
@@ -93,40 +97,56 @@
   .newsletter__input {
     flex: 1;
     min-width: 0;
-    padding: 0.875rem 1rem;
+    padding: 0.875rem 0;
     border: 0;
+    border-radius: 0;
     outline: 0;
     background: transparent;
+    box-shadow: none;
     color: inherit;
     font: inherit;
-    font-size: 0.9375rem;
+    /* 16px keeps iOS from zooming in on focus. */
+    font-size: 1rem;
+    text-align: start;
   }
 
   .newsletter__input::placeholder {
     color: inherit;
-    opacity: 0.5;
+    opacity: 0.45;
   }
 
   .newsletter__button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
     flex: none;
-    padding: 0 1.5rem;
+    padding: 0.875rem 0;
     border: 0;
-    background: currentcolor;
+    background: none;
+    color: inherit;
     cursor: pointer;
     font: inherit;
-    font-size: 0.8125rem;
-    letter-spacing: 0.08em;
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
+    white-space: nowrap;
   }
 
-  /* Text stays readable on whatever the button colour resolves to. */
-  .newsletter__button {
-    color: var(--color-background, #fff);
-    background: var(--color-foreground, #000);
+  .newsletter__button::after {
+    content: '\2192';
+    font-size: 1rem;
+    letter-spacing: 0;
+    transition: transform 0.2s ease;
   }
 
-  .newsletter__button:hover {
-    opacity: 0.85;
+  .newsletter__button:hover::after,
+  .newsletter__button:focus-visible::after {
+    transform: translateX(3px);
+  }
+
+  .newsletter__button:focus-visible {
+    outline: 1px solid currentcolor;
+    outline-offset: 2px;
   }
 
   .newsletter__message {
@@ -135,25 +155,24 @@
   }
 
   .newsletter__message--error {
-    margin-block-start: 0.5rem;
+    margin-block-start: 0.625rem;
     color: #b42318;
+    text-align: start;
   }
 
   .newsletter__note {
-    margin: 0;
+    margin: 0.5rem 0 0;
     font-size: 0.75rem;
-    opacity: 0.6;
+    opacity: 0.55;
   }
 
   @media screen and (max-width: 749px) {
-    .newsletter__field {
-      flex-direction: column;
-      gap: 0.625rem;
-      padding: 0.5rem;
+    .newsletter__text {
+      font-size: 0.875rem;
     }
 
-    .newsletter__button {
-      padding: 0.875rem 1rem;
+    .newsletter__field {
+      gap: 0.75rem;
     }
   }
 {% endstylesheet %}

@@ -1,0 +1,206 @@
+{%- doc -%}
+  Product specification rows read from metafields.
+  Each line of the "Rows" setting is `Label | namespace.key`. Values come from
+  the selected variant's metafields (optionally falling back to the product's). Empty rows are
+  skipped. Re-renders when the shopper picks another variant.
+{%- enddoc -%}
+
+{%- liquid
+  assign product_resource = closest.product
+  if request.visual_preview_mode and product_resource == blank
+    assign product_resource = collections.all.products.first
+  endif
+
+  assign current_variant = product_resource.selected_or_first_available_variant
+  assign lines = block.settings.rows | newline_to_br | split: '<br />'
+  capture rows_html
+    for line in lines
+      assign parts = line | split: '|'
+      if parts.size < 2
+        continue
+      endif
+      assign label = parts[0] | strip
+      assign path = parts[1] | strip | split: '.'
+      if path.size < 2
+        continue
+      endif
+      assign mf = current_variant.metafields[path[0]][path[1]]
+      if block.settings.product_fallback
+        if mf == blank or mf.value == blank
+          assign mf = product_resource.metafields[path[0]][path[1]]
+        endif
+      endif
+      if mf == blank or mf.value == blank
+        continue
+      endif
+
+      case mf.type
+        when 'rich_text_field', 'multi_line_text_field'
+          assign value_html = mf | metafield_tag
+        when 'list.single_line_text_field'
+          assign value_html = mf.value | join: ', '
+        when 'weight', 'dimension', 'volume'
+          assign value_html = mf.value.value | append: ' ' | append: mf.value.unit
+        else
+          assign value_html = mf | metafield_text
+      endcase
+
+      echo '<div class="product-specs__row"><dt>' | append: label | append: '</dt><dd>' | append: value_html | append: '</dd></div>'
+    endfor
+  endcapture
+-%}
+
+<product-specs-component
+  class="product-specs spacing-style"
+  style="{% render 'spacing-style', settings: block.settings %}"
+  data-block-id="{{ block.id }}"
+  {{ block.shopify_attributes }}
+>
+  {%- if rows_html != blank -%}
+    {%- if block.settings.heading != blank -%}
+      <h3 class="product-specs__heading">{{ block.settings.heading }}</h3>
+    {%- endif -%}
+    <dl class="product-specs__list">{{ rows_html }}</dl>
+  {%- elsif block.settings.empty_text != blank -%}
+    {%- if block.settings.heading != blank -%}
+      <h3 class="product-specs__heading">{{ block.settings.heading }}</h3>
+    {%- endif -%}
+    <p class="product-specs__empty">{{ block.settings.empty_text }}</p>
+  {%- endif -%}
+</product-specs-component>
+
+<script type="module">
+  import { StandardEvents } from '@shopify/events';
+
+  if (!customElements.get('product-specs-component')) {
+    customElements.define(
+      'product-specs-component',
+      class extends HTMLElement {
+        connectedCallback() {
+          // Listen on the section, not the popup <dialog> this block sits inside.
+          this.section = this.closest('.shopify-section') || this.closest('dialog');
+          this.section?.addEventListener(StandardEvents.productSelect, this.onSelect);
+        }
+        disconnectedCallback() {
+          this.section?.removeEventListener(StandardEvents.productSelect, this.onSelect);
+        }
+        onSelect = (event) => {
+          if (!(event.target instanceof Element) || event.target.closest('product-card')) return;
+          event.promise
+            ?.then(({ detail }) => {
+              const fresh = detail?.html?.querySelector(
+                `product-specs-component[data-block-id="${this.dataset.blockId}"]`
+              );
+              if (fresh) this.innerHTML = fresh.innerHTML;
+            })
+            .catch(() => {});
+        };
+      }
+    );
+  }
+</script>
+
+{% stylesheet %}
+  product-specs-component {
+    display: block;
+  }
+
+  .product-specs__empty {
+    font-size: 0.875rem;
+    margin: 0;
+  }
+
+  .product-specs__heading {
+    font-size: var(--font-h5--size, 1rem);
+    margin: 0 0 0.75rem;
+  }
+
+  .product-specs__list {
+    margin: 0;
+  }
+
+  .product-specs__row {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: 1rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid rgb(var(--color-foreground-rgb) / 0.12);
+    font-size: 0.875rem;
+  }
+
+  .product-specs__row dt {
+    font-weight: 500;
+  }
+
+  .product-specs__row dd {
+    margin: 0;
+  }
+
+  .product-specs__row dd p {
+    margin: 0;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Product specifications",
+  "tag": null,
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Materials & Specifications"
+    },
+    {
+      "type": "textarea",
+      "id": "rows",
+      "label": "Rows",
+      "info": "One per line: Label | namespace.key. Empty metafields are hidden.",
+      "default": "Metal | custom.metal\nFinishing | custom.finishing\nTechnique | custom.technique\nGemstone | custom.gemstone\nGemstone Shape | custom.gemstone_shape\nSetting | custom.setting_type\nMetal Weight | custom.metal_weight\nDimensions | custom.dimensions"
+    },
+    {
+      "type": "checkbox",
+      "id": "product_fallback",
+      "label": "Use product metafields when the variant has none",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "empty_text",
+      "label": "Text when no specifications",
+      "default": "Specifications for this option are coming soon."
+    },
+    {
+      "type": "header",
+      "content": "t:content.padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    }
+  ],
+  "presets": [
+    {
+      "name": "Product specifications",
+      "category": "t:categories.product"
+    }
+  ]
+}
+{% endschema %}

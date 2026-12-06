@@ -1,0 +1,282 @@
+{%- doc -%}
+  "Complete the look": cards (large image, name, price, metal, quick add),
+  two across and scrolling sideways when there are more,
+  from a product-list metafield (default custom.cross_sell).
+  Renders nothing when no listed product can be shown.
+{%- enddoc -%}
+
+{%- liquid
+  assign product_resource = closest.product
+  if request.visual_preview_mode and product_resource == blank
+    assign product_resource = collections.all.products.first
+  endif
+  assign path = block.settings.metafield | strip | split: '.'
+  assign items = blank
+  if path.size == 2
+    assign items = product_resource.metafields[path[0]][path[1]].value
+  endif
+-%}
+
+{%- capture cards -%}
+  {%- if items != blank -%}
+    {%- for item in items limit: block.settings.limit -%}
+      {%- if item.available == false and block.settings.hide_sold_out -%}{%- continue -%}{%- endif -%}
+      {%- render 'pdp-look-card', item: item -%}
+    {%- endfor -%}
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- if cards != blank -%}
+  <script src="{{ 'pdp-complete-look.js' | asset_url }}" type="module"></script>
+  <pdp-complete-look
+    class="pdp-look spacing-style"
+    style="{% render 'spacing-style', settings: block.settings %}"
+    {{ block.shopify_attributes }}
+  >
+    {%- if block.settings.heading != blank -%}
+      <h2 class="pdp-look__heading">{{ block.settings.heading }}</h2>
+    {%- endif -%}
+    <ul class="pdp-look__list" role="list">
+      {{ cards }}
+    </ul>
+  </pdp-complete-look>
+{%- endif -%}
+
+{% stylesheet %}
+  pdp-complete-look {
+    display: block;
+  }
+
+  .pdp-look__heading {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin: 0 0 0.875rem;
+  }
+
+  .pdp-look__list {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - 0.75rem) / 2);
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0 0 0.5rem;
+    list-style: none;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+  }
+
+  .pdp-look__item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+
+  .pdp-look__media {
+    display: block;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: rgb(var(--color-foreground-rgb) / 0.04);
+  }
+
+  .pdp-look__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: scale 0.6s ease;
+  }
+
+  .pdp-look__item:hover .pdp-look__media img {
+    scale: 1.05;
+  }
+
+  .pdp-look__body {
+    min-width: 0;
+  }
+
+  .pdp-look__title {
+    display: block;
+    color: inherit;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pdp-look__title:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .pdp-look__meta {
+    margin: 0.15rem 0 0;
+    font-size: 0.75rem;
+    color: rgb(var(--color-foreground-rgb) / 0.65);
+  }
+
+  .pdp-look__meta s {
+    opacity: 0.7;
+  }
+
+  .pdp-look__form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-top: auto;
+  }
+
+  .pdp-look__select {
+    width: 100%;
+    padding: 0.45rem 1.5rem 0.45rem 0.6rem;
+    border: 1px solid rgb(var(--color-foreground-rgb) / 0.25);
+    border-radius: 0;
+    background: transparent;
+    font-size: 0.75rem;
+  }
+
+  .pdp-look__add {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--color-foreground);
+    border-radius: 0;
+    background: transparent;
+    color: var(--color-foreground);
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .pdp-look__add:hover {
+    background: var(--color-foreground);
+    color: var(--color-background);
+  }
+
+  .pdp-look__add[aria-busy='true'] {
+    opacity: 0.55;
+    cursor: progress;
+  }
+
+  .pdp-look__add-done {
+    display: none;
+  }
+
+  .pdp-look__add.is-added {
+    background: var(--color-foreground);
+    color: var(--color-background);
+  }
+
+  .pdp-look__add.is-added .pdp-look__add-label {
+    display: none;
+  }
+
+  .pdp-look__add.is-added .pdp-look__add-done {
+    display: inline;
+  }
+
+  /* A single piece: image left, details right, filling the column */
+  .pdp-look__list:has(> .pdp-look__item:only-child) {
+    grid-auto-columns: 100%;
+    overflow: visible;
+  }
+
+  .pdp-look__item:only-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 1rem;
+    align-items: start;
+  }
+
+  .pdp-look__item:only-child .pdp-look__media {
+    grid-row: 1 / -1;
+  }
+
+  .pdp-look__item:only-child .pdp-look__body {
+    padding-top: 0.25rem;
+  }
+
+  .pdp-look__item:only-child .pdp-look__title {
+    white-space: normal;
+    font-size: 0.875rem;
+  }
+
+  .pdp-look__item:only-child .pdp-look__form {
+    align-self: end;
+  }
+
+  .pdp-look__error {
+    margin: 0;
+    font-size: 0.75rem;
+    color: #b3261e;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Complete the look",
+  "tag": null,
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Complete the look"
+    },
+    {
+      "type": "text",
+      "id": "metafield",
+      "label": "Product list metafield",
+      "info": "namespace.key of a product list metafield.",
+      "default": "custom.cross_sell"
+    },
+    {
+      "type": "range",
+      "id": "limit",
+      "label": "Products to show",
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "default": 3
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_sold_out",
+      "label": "Hide sold-out products",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:content.padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    }
+  ],
+  "presets": [{ "name": "Complete the look", "category": "t:categories.product" }]
+}
+{% endschema %}
