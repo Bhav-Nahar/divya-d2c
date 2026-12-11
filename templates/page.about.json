@@ -10,41 +10,43 @@
   "sections": {
     "main": {
       "type": "about-hasti",
-      "settings": {
-        "display_font": "cormorant_n4",
-        "eyebrow": "About HASTI",
-        "hero_line_1": "Some things are part of your world before they become part of your story.",
-        "hero_line_2": "For me, that was gemstones.",
-        "ch1_title": "I grew up around gemstones.",
-        "ch1_text": "<p>They were always somewhere in the background: in conversations, on worktables, in trays of stones waiting to be cut and polished. I grew up hearing about sapphires, rubies, emeralds, colour, cutting and everything that goes into turning a rough stone into something beautiful.</p><p>At the time, I didn't think much of it. It was simply part of the world I grew up in.</p>",
-        "ch2_text": "<p>It was only when I began looking at jewellery for myself that I started seeing gemstones differently. I began noticing the distance between the stones themselves and the jewellery they were becoming. Each stone had its own character: its colour, depth and irregularities yet the designs often felt familiar, repeating the same silhouettes and settings.</p>",
-        "question_lead": "And I kept wondering:",
-        "question": "“What if the design started with the stone instead? What if its colour, shape, movement and imperfections weren't simply details to work around but the reason to design something differently?”",
-        "question_answer": "That question became",
-        "brand_word": "HASTI",
-        "details_title": "The Details are the Design",
-        "details_intro": "A piece of jewellery may look simple when it is finished. Getting it there is anything but.",
-        "details_text": "<p>At HASTI, we spend an almost disproportionate amount of time on the details you may never consciously notice - the exact meeting point between stone and metal, the thickness and balance of a curve, the way a setting holds a gemstone, the smoothness of a surface and the transition from one element to the next.</p>",
-        "detail_1": "the exact meeting point between stone and metal",
-        "detail_2": "the thickness and balance of a curve",
-        "detail_3": "the way a setting holds a gemstone",
-        "detail_4": "the smoothness of a surface",
-        "detail_5": "the transition from one element to the next",
-        "craft_text": "<p>Much of this work happens slowly, by hand, through repeated adjustments and finishing. A piece can go through several rounds before it feels resolved.</p><p>Because when you are working with something formed by nature, precision matters even more. Our approach to craftsmanship is to preserve what makes each stone unique while creating a design that brings out its best.</p>",
-        "heart_text": "That relationship - between something formed by nature and something shaped by human hands - sits at the heart of HASTI.",
-        "heart_line": "It is where craftsmanship becomes design.",
-        "inseparable_1": "The intention is never to make the gemstone compete with the design.",
-        "inseparable_2": "It is to make the two inseparable.",
-        "lang_title": "Still Finding our Language.",
-        "lang_text": "<p>HASTI is young and that gives us room to explore.</p><p>We aren't interested in building a formula and repeating it indefinitely. We want to keep questioning familiar forms, experimenting with proportion and finding new ways for gemstones and metal to exist together.</p>",
-        "ambition": "The ambition is to build a jewellery house with a recognisable point of view: contemporary, considered and quietly distinctive.",
-        "pov_words": "contemporary|considered|quietly distinctive",
-        "closing_1": "Not jewellery designed simply to fill a category.",
-        "closing_2": "Jewellery designed to make the category feel a little different.",
-        "closing_highlight": "a little different",
-        "cta_label": "Explore the collection",
-        "cta_link": "shopify://collections/all"
-      }
+      "blocks": {
+        "belief_1": {
+          "type": "belief",
+          "settings": {
+            "title": "Colour is a form of confidence.",
+            "text": "Colour has the ability to change how we feel, how we dress and how we express ourselves."
+          }
+        },
+        "belief_2": {
+          "type": "belief",
+          "settings": {
+            "title": "Who decides what is precious?",
+            "text": "Sometimes, the most precious piece is simply the one that feels most like you."
+          }
+        },
+        "belief_3": {
+          "type": "belief",
+          "settings": {
+            "title": "Individuality over perfection.",
+            "text": "An unusual shape, an unexpected colour, a natural irregularity. The things that make a gemstone different are often the things that make it beautiful."
+          }
+        },
+        "belief_4": {
+          "type": "belief",
+          "settings": {
+            "title": "Never just an accent.",
+            "text": "Jewellery is not something we believe should merely complete an outfit. It can define it, disrupt it or become an expression in itself."
+          }
+        }
+      },
+      "block_order": [
+        "belief_1",
+        "belief_2",
+        "belief_3",
+        "belief_4"
+      ],
+      "settings": {}
     }
   },
   "order": [

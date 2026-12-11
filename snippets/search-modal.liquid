@@ -149,7 +149,7 @@
 
   .search-modal__content {
     /* Approx set the top so when the content is at max height, the modal is centered */
-    --modal-top-margin: calc(50dvh - var(--modal-max-height) / 2 - 2rem);
+    --modal-top-margin: clamp(2rem, 8dvh, 5rem);
     --modal-width: 66dvw;
 
     padding: 0;
@@ -305,7 +305,7 @@
   /* Add new rule to apply bottom padding only when search button exists */
   .predictive-search-form__content-wrapper:has([data-search-results]):not(:has(.predictive-search-results__no-results))
     > .predictive-search-form__content {
-    padding-block-end: var(--padding-6xl);
+    padding-block-end: var(--padding-3xl);
   }
 
   .predictive-search-form__header-inner {

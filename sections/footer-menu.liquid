@@ -23,6 +23,40 @@
       {%- if s.tagline != blank -%}
         <p class="footer-menu__tagline">{{ s.tagline }}</p>
       {%- endif -%}
+      {%- if s.show_newsletter -%}
+        <div class="footer-menu__newsletter">
+          {%- if s.newsletter_heading != blank -%}
+            <p class="footer-menu__heading">{{ s.newsletter_heading }}</p>
+          {%- endif -%}
+          {%- form 'customer', class: 'footer-menu__form' -%}
+            <input type="hidden" name="contact[tags]" value="newsletter">
+            <div class="footer-menu__field">
+              <label for="FooterNewsletter-{{ section.id }}" class="visually-hidden">{{ 'content.email' | t | default: 'Email' }}</label>
+              <input
+                id="FooterNewsletter-{{ section.id }}"
+                type="email"
+                name="contact[email]"
+                class="footer-menu__input"
+                value="{{ form.email }}"
+                aria-required="true"
+                autocorrect="off"
+                autocapitalize="off"
+                autocomplete="email"
+                placeholder="{{ s.newsletter_placeholder | default: 'Enter your email' }}"
+                required
+              >
+              <button type="submit" class="footer-menu__submit" aria-label="{{ 'actions.submit' | t | default: 'Subscribe' }}">
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+            {%- if form.posted_successfully? -%}
+              <p class="footer-menu__status">{{ s.newsletter_success | default: 'Thank you for subscribing.' }}</p>
+            {%- elsif form.errors -%}
+              <p class="footer-menu__status footer-menu__status--error">{{ form.errors.translated_fields.email | capitalize }} {{ form.errors.messages.email }}</p>
+            {%- endif -%}
+          {%- endform -%}
+        </div>
+      {%- endif -%}
     </div>
 
     {%- comment -%}
@@ -87,7 +121,8 @@
   .footer-menu {
     background: var(--fm-bg);
     color: var(--fm-text);
-    padding-block: 56px 40px;
+    border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+    padding-block: clamp(3.5rem, 7vw, 6rem) clamp(2.5rem, 5vw, 4rem);
   }
 
   .footer-menu .section {
@@ -96,24 +131,36 @@
 
   .footer-menu__inner {
     display: grid;
-    gap: 40px;
+    gap: clamp(2.25rem, 5vw, 3.5rem);
     grid-column: 2;
   }
 
   .footer-menu a {
     color: inherit;
     text-decoration: none;
+    transition: opacity 0.25s ease;
   }
 
   .footer-menu a:hover {
+    opacity: 1;
     text-decoration: underline;
-    text-underline-offset: 0.2em;
+    text-underline-offset: 0.25em;
+  }
+
+  .footer-menu__brand {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
   }
 
   .footer-menu__logo {
     display: inline-block;
-    font-size: 1.5rem;
-    font-weight: 600;
+    font-family: var(--font-heading--family, serif);
+    font-size: clamp(1.75rem, 2.4vw, 2.35rem);
+    font-weight: 400;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    line-height: 1;
   }
 
   .footer-menu__logo img {
@@ -122,31 +169,94 @@
   }
 
   .footer-menu__tagline {
-    margin: 0.75rem 0 0;
+    margin: 0;
+    max-width: 28ch;
     font-size: 0.875rem;
+    line-height: 1.65;
+    opacity: 0.72;
+  }
+
+  .footer-menu__newsletter {
+    margin-top: 0.75rem;
+    max-width: 22rem;
+  }
+
+  .footer-menu__field {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+    transition: border-color 0.25s ease;
+  }
+
+  .footer-menu__field:focus-within {
+    border-bottom-color: currentColor;
+  }
+
+  .footer-menu .footer-menu__input,
+  .footer-menu .footer-menu__input:focus {
+    flex: 1;
+    min-width: 0;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0.65rem 0;
+    color: var(--fm-text) !important;
+    font-size: 0.875rem;
+    outline: none;
+  }
+
+  .footer-menu__input::placeholder {
+    color: currentColor;
+    opacity: 0.45;
+  }
+
+  .footer-menu__submit {
+    background: transparent;
+    border: 0;
+    padding: 0.5rem 0 0.5rem 0.75rem;
+    color: inherit;
+    font-size: 1rem;
+    cursor: pointer;
+    opacity: 0.75;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .footer-menu__submit:hover {
+    opacity: 1;
+    transform: translateX(2px);
+  }
+
+  .footer-menu__status {
+    margin: 0.6rem 0 0;
+    font-size: 0.75rem;
     opacity: 0.8;
   }
 
   .footer-menu__columns {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 32px 24px;
+    gap: 2rem 1.5rem;
   }
 
   .footer-menu__heading {
-    margin: 0 0 1rem;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
+    margin: 0 0 1.1rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    opacity: 0.55;
   }
 
   .footer-menu__list {
     display: grid;
-    gap: 0.625rem;
+    gap: 0.75rem;
     margin: 0;
     padding: 0;
     list-style: none;
     font-size: 0.875rem;
+    line-height: 1.5;
     opacity: 0.85;
   }
 
@@ -156,7 +266,8 @@
 
   @media screen and (min-width: 990px) {
     .footer-menu__inner {
-      grid-template-columns: minmax(180px, 1fr) 4fr minmax(200px, 1.2fr);
+      grid-template-columns: minmax(240px, 1.4fr) 3fr minmax(200px, 1.1fr);
+      gap: clamp(2.5rem, 4vw, 4.5rem);
     }
 
     .footer-menu__columns {
@@ -196,6 +307,11 @@
       "default": 64
     },
     { "type": "text", "id": "tagline", "label": "Tagline" },
+    { "type": "header", "content": "Newsletter" },
+    { "type": "checkbox", "id": "show_newsletter", "label": "Show newsletter signup", "default": false },
+    { "type": "text", "id": "newsletter_heading", "label": "Heading", "default": "Atelier notes" },
+    { "type": "text", "id": "newsletter_placeholder", "label": "Email placeholder", "default": "Enter your email" },
+    { "type": "text", "id": "newsletter_success", "label": "Success message", "default": "Thank you for subscribing." },
     { "type": "header", "content": "Contact" },
     { "type": "text", "id": "contact_heading", "label": "Heading", "default": "Contact us" },
     {

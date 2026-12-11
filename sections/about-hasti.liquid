@@ -1,210 +1,275 @@
 {%- doc -%}
-  About HASTI: a scroll-told brand story with a real-time 3D gemstone (three.js)
-  and GSAP ScrollTrigger animation. All copy and images are editable in the theme
-  editor. Without JavaScript, or with reduced motion, the page reads as a calm,
-  fully visible editorial layout.
+  About HASTI. A quiet, monochrome story page: ink, ivory and warm grey, with colour coming only from
+  real photographs and from one gemstone that the page lights and turns as the founder's story is told.
+  Hero photograph (no 3D) · the story "under different lights" · a full-bleed Why spread ·
+  four belief plates that slide sideways · closing. Complete without JavaScript or with reduced motion.
 {%- enddoc -%}
 
 {%- liquid
   assign s = section.settings
   assign display = s.display_font
-  assign display_italic = display | font_modify: 'style', 'italic'
-
-  assign cloud_products = s.gallery_collection.products | default: collections.all.products
-
-  assign craft_image = s.craft_image
-  if craft_image == blank
-    assign craft_image = all_products['isolde-ring'].featured_image
-  endif
-  assign language_image = s.language_image
-  if language_image == blank
-    assign language_image = all_products['gaia-earring'].featured_image
-  endif
+  assign gems = 'ruby,sapphire,emerald,amethyst' | split: ','
+  assign story_gems = 'ruby,all,amethyst,emerald' | split: ','
+  assign belief_total = section.blocks.size
 -%}
 
 <style>
   {{ display | font_face: font_display: 'swap' }}
-  {{ display_italic | font_face: font_display: 'swap' }}
+  .ha { --ha-serif: {{ display.family }}, {{ display.fallback_families }}; }
 </style>
 
-<div
-  class="ah"
-  data-ah
-  style="--ah-display: {{ display.family }}, {{ display.fallback_families }};"
->
-  {%- comment -%} Stage: the 3D gem stays on screen through the hero and the first chapter. {%- endcomment -%}
-  <div class="ah-stage" data-stage>
-    <div class="ah-canvas-wrap" aria-hidden="true">
-      <canvas class="ah-canvas" data-gem></canvas>
-      <div class="ah-glow"></div>
-    </div>
+<div class="ha" data-ha>
+  <div class="ha-grain" aria-hidden="true"></div>
 
-    <section class="ah-hero" data-hero>
-      <div class="ah-hero__copy">
-        {%- if s.eyebrow != blank -%}
-          <p class="ah-eyebrow" data-hero-eyebrow>{{ s.eyebrow }}</p>
-        {%- endif -%}
-        <h1 class="ah-hero__title" data-split-rise>{{ s.hero_line_1 }}</h1>
-        <p class="ah-hero__line" data-hero-line>{{ s.hero_line_2 }}</p>
-      </div>
-      <div class="ah-scroll-cue" data-scroll-cue><span></span></div>
-    </section>
-
-    <section class="ah-ch1" data-ch1>
-      <div class="ah-ch1__sticky">
-        <div class="ah-ch1__names" aria-hidden="true" data-gem-names>
-          <span class="is-active">Sapphire</span><span>Ruby</span><span>Emerald</span>
-        </div>
-        <div class="ah-ch1__copy">
-          <h2 class="ah-h2" data-split-rise>{{ s.ch1_title }}</h2>
-          <div class="ah-rte ah-ch1__text" data-scrub-words data-gem-words>{{ s.ch1_text }}</div>
-        </div>
-      </div>
-    </section>
+  {%- comment -%} Entrance: once per visit, about two seconds, click to skip. {%- endcomment -%}
+  <div class="ha-pre" data-pre aria-hidden="true">
+    <p class="ha-pre__brand">{{ s.brand }}</p>
+    <i class="ha-pre__rule"></i>
+    <p class="ha-pre__since">{{ s.since }}</p>
   </div>
 
-  <section class="ah-distance" data-distance>
-    <div class="ah-cloud" data-cloud aria-hidden="true">
-      {%- assign n = 0 -%}
-      {%- for product in cloud_products -%}
-        {%- if product.featured_image == blank -%}{%- continue -%}{%- endif -%}
-        {%- assign n = n | plus: 1 -%}
-        <figure class="ah-cloud__card ah-cloud__card--{{ n }}" data-depth="{% cycle '0.9', '0.35', '1.3', '0.6', '1.1', '0.25', '0.75', '1.4' %}">
-          {{
-            product.featured_image
-            | image_url: width: 640
-            | image_tag: loading: 'lazy', sizes: '(min-width: 750px) 20vw, 40vw', alt: ''
-          }}
-        </figure>
-        {%- if n == 8 -%}{%- break -%}{%- endif -%}
-      {%- endfor -%}
-    </div>
-    <div class="ah-distance__copy">
-      <div class="ah-rte ah-distance__text" data-scrub-words>{{ s.ch2_text }}</div>
-    </div>
-  </section>
+  {%- comment -%} Fixed furniture {%- endcomment -%}
+  <div class="ha-line" data-line aria-hidden="true"><i></i></div>
+  <div class="ha-dot" data-dot aria-hidden="true"></div>
+  <div class="ha-bar" data-bar aria-hidden="true">
+    <span>{{ s.brand }} — {{ s.since }}</span>
+    <span data-bar-ch></span>
+  </div>
 
-  <section class="ah-question" data-question>
-    <div class="ah-question__inner">
-      {%- if s.question_lead != blank -%}
-        <p class="ah-question__lead" data-q-lead>{{ s.question_lead }}</p>
-      {%- endif -%}
-      <blockquote class="ah-question__quote" data-q-quote>{{ s.question }}</blockquote>
-      <p class="ah-question__became">
-        <span data-q-became>{{ s.question_answer }}</span>
-        <span class="ah-brand" data-brand>{{ s.brand_word }}</span>
-      </p>
-    </div>
-  </section>
-
-  <section class="ah-details">
-    <header class="ah-details__head">
-      <h2 class="ah-display-xl" data-split-chars>{{ s.details_title }}</h2>
-      <p class="ah-details__intro" data-fade>{{ s.details_intro }}</p>
-      <div class="ah-rte ah-details__text" data-fade>{{ s.details_text }}</div>
-    </header>
-
-    <div class="ah-track-wrap" data-track-wrap>
-      <ol class="ah-track" data-track>
-        {%- for i in (1..5) -%}
-          {%- liquid
-            assign key = 'detail_' | append: i
-            assign label = s[key]
-          -%}
-          {%- if label == blank -%}{%- continue -%}{%- endif -%}
-          <li class="ah-card">
-            <span class="ah-card__num">0{{ i }}</span>
-            <svg class="ah-card__art" viewBox="0 0 120 120" aria-hidden="true">
-              {%- case i -%}
-                {%- when 1 -%}
-                  <path d="M12 92 Q60 70 108 92" /><path d="M12 100 Q60 78 108 100" />
-                  <path d="M40 58 L52 38 H68 L80 58 L60 80 Z" /><path d="M40 58 H80 M52 38 L60 58 L68 38 M60 58 V80" />
-                  <path d="M42 62 L38 76 M78 62 L82 76" />
-                {%- when 2 -%}
-                  <path d="M14 96 C30 22, 90 22, 106 96" /><path d="M26 96 C40 40, 80 40, 94 96" />
-                  <path d="M60 20 V30 M60 36 V44" />
-                {%- when 3 -%}
-                  <circle cx="60" cy="52" r="22" /><path d="M46 52 L60 36 L74 52 L60 68 Z" />
-                  <path d="M60 26 V34 M60 70 V78 M34 52 H42 M78 52 H86" /><path d="M42 66 L60 104 L78 66" />
-                {%- when 4 -%}
-                  <path d="M10 46 Q20 34 30 46 T50 46 T70 46 Q80 52 90 47 T110 46" />
-                  <path d="M10 70 C40 66, 80 66, 110 70" /><path d="M10 88 H110" />
-                {%- else -%}
-                  <path d="M8 64 C32 64, 34 34, 56 34 S78 64, 94 64" /><circle cx="102" cy="64" r="8" />
-                  <path d="M98 64 L102 58 L106 64 L102 70 Z" />
-              {%- endcase -%}
-            </svg>
-            <p class="ah-card__label">{{ label }}</p>
-          </li>
+  {%- comment -%} The one stone {%- endcomment -%}
+  <div class="ha-stone" data-stone aria-hidden="true">
+    <div class="ha-stone__body">
+      {%- if s.stone_image != blank -%}
+        {{ s.stone_image | image_url: width: 1200 | image_tag: loading: 'eager', widths: '500, 800, 1200', sizes: '34vw', alt: '' }}
+      {%- else -%}
+        {%- for g in gems -%}
+          <img class="ha-stone__v{% if g == 'ruby' %} is-on{% endif %}" data-v="{{ g }}" src="{{ 'about-stone-' | append: g | append: '.webp' | asset_url }}" alt="" loading="eager" decoding="async">
         {%- endfor -%}
-      </ol>
+      {%- endif -%}
     </div>
+  </div>
 
-    <div class="ah-craft">
-      <figure class="ah-craft__media" data-clip>
-        {%- if craft_image != blank -%}
-          {{ craft_image | image_url: width: 1400 | image_tag: loading: 'lazy', sizes: '(min-width: 990px) 45vw, 100vw', alt: '' }}
-        {%- endif -%}
-      </figure>
-      <div class="ah-craft__copy ah-rte" data-fade>{{ s.craft_text }}</div>
+  {%- comment -%} 1 · Hero: one photograph, no 3D {%- endcomment -%}
+  <section class="ha-hero" data-ch="{{ s.hero_title | remove: '.' }}">
+    <div class="ha-hero__media" data-drift>
+      {%- if s.hero_image != blank -%}
+        <picture>
+          {%- if s.hero_image_mobile != blank -%}
+            <source media="(max-width: 749px)" srcset="{{ s.hero_image_mobile | image_url: width: 1000 }}">
+          {%- endif -%}
+          {{ s.hero_image | image_url: width: 2600 | image_tag: loading: 'eager', fetchpriority: 'high', widths: '900, 1400, 2000, 2600', sizes: '100vw', alt: '' }}
+        </picture>
+      {%- else -%}
+        <img src="{{ 'about-ruby.jpg' | asset_url }}" alt="" loading="eager" fetchpriority="high" decoding="async">
+      {%- endif -%}
     </div>
-
-    <div class="ah-heart">
-      <p class="ah-heart__text" data-scrub-words>{{ s.heart_text }}</p>
-      <p class="ah-heart__line" data-split-chars>{{ s.heart_line }}</p>
+    <div class="ha-hero__shade" aria-hidden="true"></div>
+    <div class="ha-hero__copy">
+      <p class="ha-kicker ha-rise">{{ s.brand }}</p>
+      <h1 class="ha-hero__title ha-rise" style="--d: 0.15s;">{{ s.hero_title }}</h1>
+      {%- if s.hero_text != blank -%}
+        <p class="ha-hero__text ha-rise" style="--d: 0.3s;">{{ s.hero_text }}</p>
+      {%- endif -%}
     </div>
+    <div class="ha-hero__cue" aria-hidden="true"><i></i></div>
   </section>
 
-  <section class="ah-insep" data-insep>
-    <div class="ah-insep__inner">
-      <p class="ah-insep__l1" data-insep-l1>{{ s.inseparable_1 }}</p>
-      <svg class="ah-insep__art" viewBox="-220 -110 440 220" aria-hidden="true">
-        <defs>
-          <linearGradient id="ah-gold-{{ section.id }}" x1="0" x2="1" y1="0" y2="1">
-            <stop offset="0" stop-color="#f1dca6" /><stop offset=".5" stop-color="#b8904f" /><stop offset="1" stop-color="#f5e4b8" />
-          </linearGradient>
-        </defs>
-        <g data-insep-ring>
-          <ellipse cx="0" cy="0" rx="78" ry="78" fill="none" stroke="url(#ah-gold-{{ section.id }})" stroke-width="7" />
-          <ellipse cx="0" cy="0" rx="70" ry="70" fill="none" stroke="#b8904f" stroke-width="1" opacity=".5" />
-        </g>
-        <g data-insep-gem>
-          <path d="M-34 -14 L-18 -40 H18 L34 -14 L0 38 Z" fill="currentColor" opacity=".9" />
-          <path d="M-34 -14 H34 M-18 -40 L0 -14 L18 -40 M-18 -40 L-8 -14 M18 -40 L8 -14 M0 -14 V38 M-34 -14 L0 38 M34 -14 L0 38" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1" />
-        </g>
-      </svg>
-      <p class="ah-insep__l2" data-insep-l2>{{ s.inseparable_2 }}</p>
-    </div>
-  </section>
-
-  <section class="ah-language">
-    <div class="ah-language__grid">
-      <div class="ah-language__head">
-        <h2 class="ah-display-xl" data-split-chars>{{ s.lang_title }}</h2>
-        <div class="ah-rte ah-language__text" data-fade>{{ s.lang_text }}</div>
+  {%- comment -%} 2 · The founder's story, told under different lights {%- endcomment -%}
+  <section class="ha-st" data-st data-ch="{{ s.story_label }}" data-gem="ruby">
+    <div class="ha-st__pin" data-st-pin>
+      <div class="ha-st__light" aria-hidden="true"></div>
+      <div class="ha-st__sheen" aria-hidden="true"></div>
+      <div class="ha-st__copy">
+        <p class="ha-kicker">{{ s.story_label }}</p>
+        <div class="ha-st__paras">
+          {%- for i in (1..4) -%}
+            {%- assign key = 'story_' | append: i -%}
+            {%- assign gi = i | minus: 1 -%}
+            {%- if s[key] != blank -%}
+              <p class="ha-st__p{% if i == 1 %} is-on{% endif %}" data-p data-gem="{{ story_gems[gi] }}">{{ s[key] }}</p>
+            {%- endif -%}
+          {%- endfor -%}
+        </div>
+        <div class="ha-st__count" aria-hidden="true">
+          <span data-st-n>01</span>
+          <i><b data-st-bar></b></i>
+          <span>04</span>
+        </div>
       </div>
-      <figure class="ah-language__media" data-parallax>
-        {%- if language_image != blank -%}
-          {{ language_image | image_url: width: 1000 | image_tag: loading: 'lazy', sizes: '(min-width: 990px) 30vw, 80vw', alt: '' }}
+      <div class="ha-st__slot-wrap" aria-hidden="true">
+        <div class="ha-st__slot" data-slot></div>
+        <p class="ha-st__gem-label" data-gem-label>Ruby</p>
+      </div>
+    </div>
+  </section>
+
+  {%- comment -%} 3 · Why we exist {%- endcomment -%}
+  <section class="ha-wy" data-ch="{{ s.why_label }}" data-gem="none">
+    <div class="ha-wy__spread">
+      <div class="ha-wy__img" data-drift-2>
+        {%- if s.why_image != blank -%}
+          {{ s.why_image | image_url: width: 2400 | image_tag: loading: 'lazy', widths: '900, 1400, 2000, 2400', sizes: '100vw', alt: '' }}
+        {%- else -%}
+          <img src="{{ 'about-why.jpg' | asset_url }}" alt="" loading="lazy" decoding="async">
         {%- endif -%}
-      </figure>
+      </div>
+      <div class="ha-wy__shade" aria-hidden="true"></div>
+      <div class="ha-wy__head">
+        <p class="ha-kicker ha-in">{{ s.why_label }}</p>
+        <h2 class="ha-wy__title ha-in" style="--d: 0.1s;">{{ s.why_title }}</h2>
+      </div>
+    </div>
+    {%- assign has_right_wy = false -%}
+    {%- if s.why_body != blank or s.why_note != blank -%}
+      {%- assign has_right_wy = true -%}
+    {%- endif -%}
+    <div class="ha-wy__text{% unless has_right_wy %} ha-wy__text--single{% endunless %}">
+      <div class="ha-wy__lead ha-in">{{ s.why_lead }}</div>
+      {%- if s.why_body != blank -%}
+        <div class="ha-wy__body ha-in" style="--d: 0.1s;">{{ s.why_body }}</div>
+      {%- elsif s.why_note != blank -%}
+        <aside class="ha-wy__note ha-in" style="--d: 0.1s;">
+          {%- if s.why_note_label != blank -%}
+            <p class="ha-kicker">{{ s.why_note_label }}</p>
+          {%- endif -%}
+          <p class="ha-wy__note-copy">{{ s.why_note }}</p>
+        </aside>
+      {%- endif -%}
+    </div>
+  </section>
+
+  {%- comment -%} 4 · What we believe: marquee + numbered rows with floating preview {%- endcomment -%}
+  <section class="ha-bl" data-bl data-ch="{{ s.believe_label }}" data-gem="none">
+    <h2 class="ha-sr">{{ s.believe_label }}</h2>
+    <div class="ha-bl__bg" aria-hidden="true">
+      <div class="ha-bl__band ha-bl__band--a"></div>
+      <div class="ha-bl__band ha-bl__band--b"></div>
     </div>
 
-    <p class="ah-language__ambition" data-fade>{{ s.ambition }}</p>
-    <ul class="ah-words" data-words>
-      {%- assign words = s.pov_words | split: '|' -%}
-      {%- for w in words -%}
-        <li class="ah-words__item{% if forloop.last %} ah-words__item--italic{% endif %}"><span>{{ w | strip }}</span></li>
-      {%- endfor -%}
-    </ul>
+    <div class="ha-bl__marquee-wrap" data-bl-mq-wrap>
+      <div class="ha-bl__marquee" data-bl-mq>
+        <p class="ha-kicker ha-bl__kicker">{{ s.believe_label }}</p>
+        <div class="ha-bl__m-track">
+          <div class="ha-bl__m-line ha-bl__m-line--right" data-mq-r>{{ s.believe_marquee_1 }}</div>
+        </div>
+        <div class="ha-bl__m-track">
+          <div class="ha-bl__m-line ha-bl__m-line--left" data-mq-l>{{ s.believe_marquee_2 }}</div>
+        </div>
+      </div>
+    </div>
 
-    <div class="ah-closing">
-      <p class="ah-closing__1" data-fade>{{ s.closing_1 }}</p>
-      <p class="ah-closing__2" data-closing data-highlight="{{ s.closing_highlight | escape }}">{{ s.closing_2 }}</p>
+    <div class="ha-bl__steps" data-bl-steps>
+      <div class="ha-bl__grid">
+        <ol class="ha-bl__list" data-bl-list>
+          {%- for block in section.blocks -%}
+            {%- liquid
+              assign gi = forloop.index0 | modulo: 4
+              assign gem = gems[gi]
+            -%}
+            <li class="ha-bl__item{% if forloop.first %} is-active{% endif %}" data-bl-item data-idx="{{ forloop.index0 }}" data-title="{{ block.settings.title | escape }}" tabindex="0" {{ block.shopify_attributes }}>
+              <div class="ha-bl__overlay" aria-hidden="true"></div>
+              <div class="ha-bl__inner">
+                <div class="ha-bl__num-wrap">
+                  <span class="ha-bl__num">{{ forloop.index | prepend: '0' | slice: -2, 2 }}</span>
+                  <span class="ha-bl__slash" aria-hidden="true"></span>
+                </div>
+                <div class="ha-bl__content">
+                  <h3 class="ha-bl__title">{{ block.settings.title }}</h3>
+                  <p class="ha-bl__text">{{ block.settings.text }}</p>
+                  {%- if block.settings.link_label != blank and block.settings.link != blank -%}
+                    <a class="ha-bl__link" href="{{ block.settings.link }}">{{ block.settings.link_label }} <span aria-hidden="true">→</span></a>
+                  {%- endif -%}
+                </div>
+                <figure class="ha-bl__thumb">
+                  {%- if block.settings.image != blank -%}
+                    {{ block.settings.image | image_url: width: 900 | image_tag: loading: 'lazy', widths: '400, 700, 900', sizes: '100vw', alt: '' }}
+                  {%- else -%}
+                    <img src="{{ 'about-belief-' | append: gem | append: '.jpg' | asset_url }}" alt="" loading="lazy" decoding="async">
+                  {%- endif -%}
+                </figure>
+              </div>
+            </li>
+          {%- endfor -%}
+        </ol>
+
+        <aside class="ha-bl__stage" aria-hidden="true">
+          <div class="ha-bl__frame" data-bl-frame>
+            {%- for block in section.blocks -%}
+              {%- liquid
+                assign gi = forloop.index0 | modulo: 4
+                assign gem = gems[gi]
+              -%}
+              <figure class="ha-bl__slide{% if forloop.first %} is-active{% endif %}" data-bl-slide="{{ forloop.index0 }}">
+                {%- if block.settings.image != blank -%}
+                  {{ block.settings.image | image_url: width: 1200 | image_tag: loading: 'lazy', widths: '600, 900, 1200', sizes: '(min-width: 900px) 32vw, 100vw', alt: '' }}
+                {%- else -%}
+                  <img src="{{ 'about-belief-' | append: gem | append: '.jpg' | asset_url }}" alt="" loading="lazy" decoding="async">
+                {%- endif -%}
+              </figure>
+            {%- endfor -%}
+            <div class="ha-bl__frame-bar">
+              <div class="ha-bl__frame-meta">
+                <span class="ha-bl__frame-count" data-bl-count>01 / {{ belief_total | prepend: '0' | slice: -2, 2 }}</span>
+                <span class="ha-bl__frame-title" data-bl-title>{{ section.blocks.first.settings.title }}</span>
+              </div>
+              <div class="ha-bl__prog"><i data-bl-prog></i></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  {%- comment -%} 4b · Stones in Focus: curated bridge to shop {%- endcomment -%}
+  {%- assign focus_collection = s.featured_collection | default: collections.all -%}
+  {%- if s.show_curated and focus_collection.products_count > 0 -%}
+    <section class="ha-cur" data-ch="{{ s.curated_label | default: 'Stones in Focus' }}" data-gem="none">
+      <div class="ha-cur__head">
+        <div>
+          <p class="ha-kicker ha-in">{{ s.curated_label | default: 'Stones in Focus' }}</p>
+          <h2 class="ha-cur__title ha-in" style="--d: 0.08s;">{{ s.curated_title | default: 'Pieces shaped by colour.' }}</h2>
+        </div>
+        {%- if s.curated_cta != blank -%}
+          <a class="ha-cur__all ha-in" style="--d: 0.14s;" href="{{ focus_collection.url | default: routes.all_products_collection_url }}">{{ s.curated_cta }} <span aria-hidden="true">→</span></a>
+        {%- endif -%}
+      </div>
+      <div class="ha-cur__grid">
+        {%- for product in focus_collection.products limit: 4 -%}
+          <a class="ha-card ha-in" style="--d: {{ forloop.index0 | times: 0.07 }}s;" href="{{ product.url }}">
+            <div class="ha-card__media">
+              {%- if product.featured_media != blank -%}
+                {{ product.featured_media | image_url: width: 900 | image_tag: class: 'ha-card__img ha-card__img--1', loading: 'lazy', widths: '400, 700, 900', sizes: '(min-width: 900px) 22vw, 48vw', alt: product.title }}
+              {%- endif -%}
+              {%- if product.media[1] != blank -%}
+                {{ product.media[1] | image_url: width: 900 | image_tag: class: 'ha-card__img ha-card__img--2', loading: 'lazy', widths: '400, 700, 900', sizes: '(min-width: 900px) 22vw, 48vw', alt: '' }}
+              {%- endif -%}
+            </div>
+            <div class="ha-card__info">
+              <p class="ha-card__title">{{ product.title }}</p>
+              <p class="ha-card__price">{{ product.price | money }}</p>
+            </div>
+          </a>
+        {%- endfor -%}
+      </div>
+    </section>
+  {%- endif -%}
+
+  {%- comment -%} 5 · Closing {%- endcomment -%}
+  <section class="ha-end" data-ch="{{ s.brand }}" data-gem="none">
+    <div class="ha-end__bg" aria-hidden="true">
+      {%- if s.closing_image != blank -%}
+        {{ s.closing_image | image_url: width: 2200 | image_tag: loading: 'lazy', widths: '900, 1400, 2200', sizes: '100vw', alt: '' }}
+      {%- else -%}
+        <img src="{{ 'about-closing.jpg' | asset_url }}" alt="" loading="lazy" decoding="async">
+      {%- endif -%}
+    </div>
+    <div class="ha-end__shade" aria-hidden="true"></div>
+    <div class="ha-end__inner">
+      <p class="ha-end__line ha-in">{{ s.closing_line_1 }}<br><span>{{ s.closing_line_2 }}</span></p>
+      <p class="ha-end__brand ha-in" style="--d: 0.12s;">{{ s.brand }}</p>
+      <p class="ha-end__tag ha-in" style="--d: 0.22s;">{{ s.closing_tag }}</p>
       {%- if s.cta_label != blank -%}
-        <a class="ah-cta" href="{{ s.cta_link | default: routes.all_products_collection_url }}" data-fade>
-          <span>{{ s.cta_label }}</span>
-        </a>
+        <a class="ha-cta ha-in" style="--d: 0.3s;" href="{{ s.cta_link | default: routes.all_products_collection_url }}">{{ s.cta_label }}</a>
       {%- endif -%}
     </div>
   </section>
@@ -213,762 +278,237 @@
 <script type="module" src="{{ 'about-hasti.js' | asset_url }}"></script>
 
 {% stylesheet %}
-  .ah {
-    --ah-ink: #120f0e;
-    --ah-cream: #f6f1e9;
-    --ah-paper: #fbf8f3;
-    --ah-gold: #c2a36b;
-    --ah-bg: #0b1531;
-    --ah-pad: clamp(1.25rem, 4vw, 4rem);
-    color: var(--ah-ink);
-    background: var(--ah-paper);
+  .ha {
+    --ink: #0b0b0c;
+    --ink-2: #141414;
+    --ivory: #f1ede4;
+    --paper: #f4f1ea;
+    --grey: #9b978e;
+    --grey-2: #6d6a63;
+    --faint: #2b2a28;
+    --metal: #b9a882;
+    --pad: clamp(1.25rem, 5vw, 5.5rem);
+    --ha-sans: Inter, 'Helvetica Neue', Arial, sans-serif;
+    --h: var(--header-height, 0px);
+    --live: calc(100svh - var(--ha-top, var(--h)));
+    position: relative;
+    color: var(--ivory);
+    background: var(--ink);
+    font-family: var(--ha-sans);
     overflow-x: clip;
   }
 
-  .ah :where(h1, h2, p, blockquote, figure, ol, ul) {
-    margin: 0;
-  }
-
-  .ah :where(ol, ul) {
-    padding: 0;
-    list-style: none;
-  }
-
-  .ah img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .ah-rte p + p {
-    margin-top: 1.1em;
-  }
-
-  /* split helpers */
-  .ah-m {
-    display: inline-block;
-    overflow: hidden;
-    vertical-align: top;
-    padding-bottom: 0.08em;
-    margin-bottom: -0.08em;
-  }
-
-  .ah-m > span,
-  .ah-c {
-    display: inline-block;
-    will-change: transform;
-  }
-
-  /* ---------- Stage (hero + chapter one) ---------- */
-  .ah-stage {
-    position: relative;
-    background: var(--ah-bg);
-    color: var(--ah-cream);
-  }
-
-  .ah-canvas-wrap {
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    height: 100svh;
-    margin-bottom: -100vh;
-    margin-bottom: -100svh;
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  .ah-canvas {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-
-  .ah-glow {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(60% 50% at var(--ah-glow-x, 70%) 50%, rgb(255 255 255 / 0.08), transparent 70%),
-      radial-gradient(120% 80% at 50% 120%, rgb(0 0 0 / 0.45), transparent 60%);
-  }
-
-  .ah-hero,
-  .ah-ch1 {
-    position: relative;
-    z-index: 1;
-  }
-
-  .ah-hero {
-    display: flex;
-    align-items: center;
-    min-height: 100vh;
-    min-height: 100svh;
-    padding: 6rem var(--ah-pad) 5rem;
-  }
-
-  .ah-hero__copy {
-    max-width: min(54rem, 58vw);
-  }
-
-  .ah-eyebrow {
-    margin-bottom: 1.75rem;
-    font-size: 0.6875rem;
-    letter-spacing: 0.32em;
-    text-transform: uppercase;
-    color: var(--ah-gold);
-  }
-
-  .ah-hero__title {
-    font-family: var(--ah-display);
-    font-weight: 400;
-    font-size: clamp(2.5rem, 1.2rem + 4.6vw, 6.25rem);
-    line-height: 1.02;
-    letter-spacing: -0.015em;
-    text-wrap: balance;
-    color: inherit;
-  }
-
-  .ah-hero__line {
-    margin-top: 2rem;
-    font-family: var(--ah-display);
-    font-style: italic;
-    font-size: clamp(1.375rem, 1rem + 1.4vw, 2.25rem);
-    color: var(--ah-gold);
-  }
-
-  .ah-scroll-cue {
-    position: absolute;
-    left: 50%;
-    bottom: 1.75rem;
-    width: 1px;
-    height: 3.5rem;
-    background: rgb(246 241 233 / 0.2);
-    overflow: hidden;
-  }
-
-  .ah-scroll-cue span {
-    position: absolute;
-    inset: 0;
-    background: var(--ah-cream);
-    animation: ahCue 2.2s ease-in-out infinite;
-  }
-
-  @keyframes ahCue {
-    0% { transform: translateY(-100%); }
-    60%, 100% { transform: translateY(100%); }
-  }
-
-  .ah-ch1 {
-    height: 260vh;
-  }
-
-  .ah-ch1__sticky {
-    position: sticky;
-    top: 0;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    height: 100vh;
-    height: 100svh;
-    padding: 6rem var(--ah-pad) 3rem;
-  }
-
-  .ah-ch1__names {
-    position: absolute;
-    inset: auto 0 6vh;
-    display: grid;
-    place-items: center;
-    pointer-events: none;
-  }
-
-  .ah-ch1__names span {
-    grid-area: 1 / 1;
-    font-family: var(--ah-display);
-    font-size: clamp(5rem, 18vw, 19rem);
-    line-height: 0.8;
-    letter-spacing: -0.03em;
-    color: transparent;
-    -webkit-text-stroke: 1px rgb(246 241 233 / 0.14);
-    opacity: 0;
-    transform: translateY(0.15em);
-    transition: opacity 0.8s ease, transform 0.8s ease;
-  }
-
-  .ah-ch1__names span.is-active {
-    opacity: 1;
-    transform: none;
-  }
-
-  .ah-ch1__copy {
-    grid-column: 2;
-    position: relative;
-    max-width: 34rem;
-  }
-
-  /* soft shade so the gold orbits never fight the text */
-  .ah-ch1__copy::before {
-    content: '';
-    position: absolute;
-    inset: -3rem -4rem;
-    z-index: -1;
-    background: radial-gradient(closest-side, rgb(0 0 0 / 0.38), transparent);
-    pointer-events: none;
-  }
-
-  .ah-h2 {
-    font-family: var(--ah-display);
-    font-weight: 400;
-    font-size: clamp(2rem, 1rem + 3vw, 4rem);
-    line-height: 1.05;
-    color: inherit;
-  }
-
-  .ah-ch1__text {
-    margin-top: 1.75rem;
-    font-size: clamp(1rem, 0.9rem + 0.35vw, 1.1875rem);
-    line-height: 1.7;
-    color: rgb(246 241 233 / 0.92);
-  }
-
-  .ah-gemword {
-    transition: color 0.6s ease;
-    font-style: italic;
-    font-family: var(--ah-display);
-    font-size: 1.12em;
-  }
-
-  .ah-gemword.is-lit {
-    color: var(--ah-lit, #fff);
-  }
-
-  /* ---------- The distance ---------- */
-  .ah-distance {
-    position: relative;
-    min-height: 170vh;
-    background: var(--ah-paper);
-    perspective: 1200px;
-  }
-
-  .ah-cloud {
-    position: absolute;
-    inset: 0;
-    transform-style: preserve-3d;
-  }
-
-  .ah-cloud__card {
-    position: absolute;
-    aspect-ratio: 4 / 5;
-    overflow: hidden;
-    background: #fff;
-    box-shadow: 0 30px 60px -30px rgb(18 15 14 / 0.35);
-    will-change: transform;
-  }
-
-  .ah-cloud__card img {
-    mix-blend-mode: multiply;
-  }
-
-  .ah-cloud__card--1 { left: 6%; top: 6%; width: 16vw; }
-  .ah-cloud__card--2 { left: 72%; top: 3%; width: 12vw; }
-  .ah-cloud__card--3 { left: 82%; top: 30%; width: 14vw; }
-  .ah-cloud__card--4 { left: 2%; top: 42%; width: 11vw; }
-  .ah-cloud__card--5 { left: 14%; top: 70%; width: 15vw; }
-  .ah-cloud__card--6 { left: 66%; top: 60%; width: 10vw; }
-  .ah-cloud__card--7 { left: 78%; top: 80%; width: 13vw; }
-  .ah-cloud__card--8 { left: 40%; top: 88%; width: 10vw; }
-
-  .ah-distance__copy {
-    position: sticky;
-    top: 0;
-    display: grid;
-    place-items: center;
-    min-height: 100vh;
-    padding: 6rem var(--ah-pad);
-    z-index: 1;
-  }
-
-  .ah-distance__text {
-    max-width: 40rem;
-    font-family: var(--ah-display);
-    font-size: clamp(1.375rem, 1rem + 1.3vw, 2.25rem);
-    line-height: 1.35;
-    text-align: center;
-  }
-
-  /* ---------- The question ---------- */
-  .ah-question {
-    background: var(--ah-ink);
-    color: var(--ah-cream);
-  }
-
-  .ah-question__inner {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-    min-height: 100svh;
-    padding: 7rem var(--ah-pad) 4rem;
-    text-align: center;
-  }
-
-  .ah-question__lead {
-    font-size: 0.75rem;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
-    color: var(--ah-gold);
-  }
-
-  .ah-question__quote {
-    max-width: 58rem;
-    margin-top: 2rem;
-    font-family: var(--ah-display);
-    font-style: italic;
-    font-size: clamp(1.5rem, 0.9rem + 2.2vw, 3.25rem);
-    line-height: 1.25;
-    text-wrap: balance;
-  }
-
-  .ah-question__became {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin-top: clamp(2.5rem, 6vh, 4.5rem);
-    font-size: 0.8125rem;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
-    color: rgb(246 241 233 / 0.7);
-  }
-
-  .ah-brand {
-    display: block;
-    margin-top: 0.5rem;
-    font-family: var(--ah-display);
-    font-size: clamp(5rem, 20vw, 17rem);
-    line-height: 0.85;
-    letter-spacing: 0.04em;
-    text-transform: none;
-    perspective: 800px;
-  }
-
-  .ah-brand .ah-c {
-    background: linear-gradient(160deg, #f6e7c1 10%, #b8904f 45%, #f3dfae 60%, #8c6a33 95%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    transform-origin: 50% 100%;
-  }
-
-  /* ---------- Details ---------- */
-  .ah-details {
-    background: var(--ah-cream);
-    padding-top: clamp(5rem, 12vh, 9rem);
-  }
-
-  .ah-details__head {
-    display: grid;
-    gap: 1.75rem;
-    max-width: 62rem;
-    padding-inline: var(--ah-pad);
-  }
-
-  .ah-display-xl {
-    font-family: var(--ah-display);
-    font-weight: 400;
-    font-size: clamp(2.5rem, 1rem + 5vw, 6.5rem);
-    line-height: 0.98;
-    letter-spacing: -0.02em;
-    color: inherit;
-  }
-
-  .ah-details__intro {
-    font-family: var(--ah-display);
-    font-style: italic;
-    font-size: clamp(1.25rem, 1rem + 0.9vw, 1.875rem);
-    line-height: 1.35;
-    max-width: 36rem;
-  }
-
-  .ah-details__text {
-    max-width: 40rem;
-    font-size: 1.0625rem;
-    line-height: 1.75;
-    color: rgb(18 15 14 / 0.78);
-  }
-
-  .ah-track-wrap {
-    margin-top: clamp(3rem, 8vh, 5rem);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .ah-track-wrap.is-pinned {
-    overflow: visible;
-  }
-
-  .ah-track-wrap.is-pinned {
-    display: flex;
-    align-items: center;
-    height: 100vh;
-  }
-
-  .ah-track {
-    display: flex;
-    gap: clamp(1rem, 2vw, 2rem);
-    width: max-content;
-    padding: 2rem var(--ah-pad);
-  }
-
-  .ah-card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    width: clamp(16rem, 28vw, 25rem);
-    aspect-ratio: 4 / 5;
-    padding: 1.75rem;
-    border: 1px solid rgb(18 15 14 / 0.14);
-    background: var(--ah-paper);
-  }
-
-  .ah-card__num {
-    font-size: 0.75rem;
-    letter-spacing: 0.2em;
-    color: var(--ah-gold);
-  }
-
-  .ah-card__art {
-    width: 62%;
-    margin: auto;
-    fill: none;
-    stroke: var(--ah-ink);
-    stroke-width: 1;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    overflow: visible;
-  }
-
-  .ah-card__label {
-    font-family: var(--ah-display);
-    font-size: clamp(1.25rem, 1rem + 0.7vw, 1.75rem);
-    line-height: 1.2;
-  }
-
-  .ah-card__label::first-letter {
-    text-transform: uppercase;
-  }
-
-  .ah-craft {
-    display: grid;
-    grid-template-columns: 1.1fr 1fr;
-    gap: clamp(2rem, 6vw, 6rem);
-    align-items: center;
-    padding: clamp(4rem, 10vh, 7rem) var(--ah-pad);
-  }
-
-  .ah-craft__media {
-    aspect-ratio: 4 / 5;
-    overflow: hidden;
-    background: rgb(18 15 14 / 0.06);
-  }
-
-  .ah-craft__copy {
-    max-width: 32rem;
-    font-size: 1.0625rem;
-    line-height: 1.8;
-    color: rgb(18 15 14 / 0.8);
-  }
-
-  .ah-heart {
-    padding: clamp(3rem, 10vh, 7rem) var(--ah-pad) clamp(5rem, 14vh, 9rem);
-    text-align: center;
-  }
-
-  .ah-heart__text {
-    max-width: 48rem;
-    margin-inline: auto;
-    font-family: var(--ah-display);
-    font-size: clamp(1.5rem, 1rem + 1.6vw, 2.625rem);
-    line-height: 1.3;
-  }
-
-  .ah-heart__line {
-    margin-top: 2.5rem;
-    font-family: var(--ah-display);
-    font-style: italic;
-    font-size: clamp(1.25rem, 1rem + 1vw, 2rem);
-    color: #8c6a33;
-  }
-
-  /* ---------- Inseparable ---------- */
-  .ah-insep {
-    background: var(--ah-ink);
-    color: var(--ah-cream);
-  }
-
-  .ah-insep__inner {
-    display: grid;
-    justify-items: center;
-    align-content: center;
-    gap: clamp(1.5rem, 4vh, 3rem);
-    min-height: 100vh;
-    min-height: 100svh;
-    padding: 7rem var(--ah-pad) 4rem;
-    text-align: center;
-  }
-
-  .ah-insep__l1,
-  .ah-insep__l2 {
-    max-width: 44rem;
-    font-family: var(--ah-display);
-    font-size: clamp(1.5rem, 1rem + 1.8vw, 2.875rem);
-    line-height: 1.2;
-  }
-
-  .ah-insep__l2 {
-    font-style: italic;
-    color: #e9d3a1;
-  }
-
-  .ah-insep__art {
-    width: min(30rem, 80vw);
-    color: #2b56c9;
-    overflow: visible;
-  }
-
-  /* ---------- Language ---------- */
-  .ah-language {
-    padding: clamp(5rem, 14vh, 9rem) var(--ah-pad) clamp(5rem, 12vh, 8rem);
-    background: var(--ah-paper);
-  }
-
-  .ah-language__grid {
-    display: grid;
-    grid-template-columns: 1.4fr 1fr;
-    gap: clamp(2rem, 6vw, 6rem);
-    align-items: end;
-  }
-
-  .ah-language__head {
-    display: grid;
-    gap: 2rem;
-  }
-
-  .ah-language__text {
-    max-width: 36rem;
-    font-size: 1.0625rem;
-    line-height: 1.8;
-    color: rgb(18 15 14 / 0.8);
-  }
-
-  .ah-language__media {
-    aspect-ratio: 3 / 4;
-    overflow: hidden;
-    background: rgb(18 15 14 / 0.06);
-  }
-
-  .ah-language__ambition {
-    max-width: 38rem;
-    margin-top: clamp(4rem, 12vh, 8rem);
-    font-size: 0.8125rem;
-    letter-spacing: 0.2em;
-    line-height: 1.8;
-    text-transform: uppercase;
-    color: rgb(18 15 14 / 0.65);
-  }
-
-  .ah-words {
-    margin-top: 1.5rem;
-    perspective: 900px;
-  }
-
-  .ah-words__item {
-    overflow: hidden;
-    border-bottom: 1px solid rgb(18 15 14 / 0.12);
-  }
-
-  .ah-words__item span {
-    display: block;
-    padding-block: 0.12em;
-    font-family: var(--ah-display);
-    font-size: clamp(2.75rem, 1rem + 7vw, 8.5rem);
-    line-height: 1;
-    letter-spacing: -0.025em;
-    transform-origin: 50% 100%;
-  }
-
-  .ah-words__item span::first-letter {
-    text-transform: uppercase;
-  }
-
-  .ah-words__item--italic span {
-    font-style: italic;
-    color: #8c6a33;
-  }
-
-  .ah-closing {
-    display: grid;
-    justify-items: center;
-    gap: 1.25rem;
-    margin-top: clamp(5rem, 14vh, 9rem);
-    text-align: center;
-  }
-
-  .ah-closing__1 {
-    font-size: 1.0625rem;
-    color: rgb(18 15 14 / 0.7);
-  }
-
-  .ah-closing__2 {
-    max-width: 52rem;
-    font-family: var(--ah-display);
-    font-size: clamp(1.75rem, 1rem + 2.6vw, 3.75rem);
-    line-height: 1.15;
-    text-wrap: balance;
-  }
-
-  .ah-hl {
-    position: relative;
-    display: inline-block;
-    font-style: italic;
-    transform: rotate(-1.5deg);
-  }
-
-  .ah-hl svg {
-    position: absolute;
-    left: -2%;
-    bottom: -0.18em;
-    width: 104%;
-    height: 0.4em;
-    fill: none;
-    stroke: var(--ah-gold);
-    stroke-width: 3;
-    stroke-linecap: round;
-    overflow: visible;
-  }
-
-  .ah-cta {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-top: 2rem;
-    padding: 1.1rem 2.25rem;
-    border: 1px solid var(--ah-ink);
-    color: var(--ah-ink);
-    font-size: 0.75rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    text-decoration: none;
-    overflow: hidden;
-    isolation: isolate;
-  }
-
-  .ah-cta::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: var(--ah-ink);
-    transform: translateY(101%);
-    transition: transform 0.45s cubic-bezier(0.7, 0, 0.2, 1);
-  }
-
-  .ah-cta::after {
-    content: '\2192';
-    font-size: 1rem;
-    letter-spacing: 0;
-  }
-
-  .ah-cta:hover {
-    color: var(--ah-cream);
-  }
-
-  .ah-cta:hover::before {
-    transform: none;
-  }
-
-  /* ---------- Mobile ---------- */
+  .ha :where(h1, h2, h3, p, figure, ol) { margin: 0; }
+  .ha :where(ol) { padding: 0; list-style: none; }
+  .ha img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .ha-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .ha-grain { position: fixed; inset: 0; z-index: 25; pointer-events: none; opacity: 0.035; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .ha-kicker { font-size: 0.68rem; font-weight: 500; letter-spacing: 0.32em; text-transform: uppercase; color: var(--grey); }
+
+  .ha.is-ready .ha-in { opacity: 0; transform: translateY(26px); transition: opacity 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s), transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s); }
+  .ha.is-ready .ha-in.is-in { opacity: 1; transform: none; }
+  .ha.is-js .ha-rise { opacity: 0; transform: translateY(22px); }
+  .ha.is-open .ha-rise { opacity: 1; transform: none; transition: opacity 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s), transform 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s); }
+
+  /* ---------- furniture ---------- */
+  .ha-line, .ha-bar, .ha-dot, .ha-pre, .ha-stone { display: none; }
+
+  .ha.is-js .ha-line { position: fixed; left: clamp(0.8rem, 2.2vw, 2.2rem); top: 32%; z-index: 50; display: block; width: 1px; height: 30%; background: rgb(241 237 228 / 0.16); mix-blend-mode: difference; pointer-events: none; transition: opacity 0.4s; }
+  .ha-line i { position: absolute; inset: 0; background: var(--ivory); transform: scaleY(var(--p, 0)); transform-origin: top; }
+
+  .ha.is-js .ha-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; justify-content: space-between; padding: 0 clamp(1rem, 3vw, 2.4rem) 1.2rem; font-size: 0.64rem; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ivory); mix-blend-mode: difference; pointer-events: none; transition: opacity 0.4s; }
+  .ha-line.is-off, .ha-bar.is-off { opacity: 0; }
+
+  .ha.is-js .ha-dot { position: fixed; left: 0; top: 0; z-index: 60; display: block; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--ivory); mix-blend-mode: difference; opacity: 0; pointer-events: none; transition: opacity 0.3s, width 0.35s, height 0.35s, margin 0.35s, background 0.35s, box-shadow 0.35s; }
+  .ha-dot.is-on { opacity: 1; }
+  .ha-dot.is-big { width: 52px; height: 52px; margin: -26px 0 0 -26px; background: transparent; box-shadow: inset 0 0 0 1px var(--ivory); }
+  @media (hover: none), (pointer: coarse) { .ha.is-js .ha-dot { display: none; } }
+
+  .ha.is-js .ha-pre { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; justify-items: center; gap: 1.1rem; background: var(--ink); cursor: pointer; transition: opacity 1s ease, visibility 1s; }
+  .ha.is-js .ha-pre.is-gone { opacity: 0; visibility: hidden; pointer-events: none; }
+  .ha-pre__brand { font-family: var(--ha-serif); font-size: clamp(2.4rem, 2rem + 2.6vw, 4.2rem); letter-spacing: 0.22em; padding-left: 0.22em; animation: ha-up 1.1s ease both; }
+  .ha-pre__rule { width: min(11rem, 46vw); height: 1px; background: var(--metal); transform: scaleX(0); animation: ha-fill 1.3s 0.35s cubic-bezier(0.6, 0, 0.2, 1) forwards; }
+  .ha-pre__since { font-size: 0.64rem; letter-spacing: 0.36em; text-transform: uppercase; color: var(--grey); animation: ha-up 1.1s 0.45s ease both; }
+  @keyframes ha-fill { to { transform: none; } }
+  @keyframes ha-up { from { opacity: 0; transform: translateY(10px); } }
+
+  /* ---------- 1 hero ---------- */
+  .ha-hero { position: relative; display: grid; align-items: end; height: calc(100svh - var(--header-group-height, var(--h))); min-height: 34rem; padding: 0 var(--pad) clamp(5.5rem, 14vh, 9rem); overflow: hidden; background: var(--ink); }
+  .ha-hero__media { position: absolute; inset: -6% 0; transform: translate3d(0, var(--py, 0px), 0); will-change: transform; }
+  .ha-hero__media picture { display: block; width: 100%; height: 100%; }
+  .ha-hero__media img { object-position: 50% 45%; filter: brightness(0.62) saturate(0.85); }
+  .ha-hero__shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(11 11 12 / 0.35), rgb(11 11 12 / 0) 35%, rgb(11 11 12 / 0.15) 60%, var(--ink) 100%), linear-gradient(90deg, rgb(11 11 12 / 0.55), rgb(11 11 12 / 0) 60%); }
+  .ha-hero__copy { position: relative; display: grid; gap: 1.4rem; max-width: 62rem; }
+  .ha-hero__title { font-family: var(--ha-serif); font-weight: 400; font-size: clamp(3.2rem, 1rem + 8.4vw, 10rem); line-height: 0.96; letter-spacing: -0.03em; max-width: 9.5ch; }
+  .ha-hero__text { max-width: 26rem; font-size: clamp(0.95rem, 0.9rem + 0.2vw, 1.05rem); line-height: 1.65; color: rgb(241 237 228 / 0.72); }
+  .ha-hero__cue { position: absolute; right: var(--pad); bottom: clamp(5.5rem, 14vh, 9rem); width: 1px; height: 4rem; background: rgb(241 237 228 / 0.2); overflow: hidden; }
+  .ha-hero__cue i { position: absolute; inset: 0; background: var(--ivory); animation: ha-drop 2.4s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
+  @keyframes ha-drop { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
+
+  /* ---------- 2 story ---------- */
+  .ha-st { position: relative; background: var(--ink); }
+  .ha-st__pin { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; padding: clamp(5rem, 10vw, 8rem) var(--pad); overflow: hidden; }
+  .ha-st__light { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(38% 52% at var(--lx, 72%) var(--ly, 46%), rgb(var(--lc, 255 244 225) / 0.13), transparent 70%); transition: opacity 1s; }
+  .ha-st__copy { position: relative; display: grid; gap: 2.2rem; max-width: 34rem; }
+  .ha-st__paras { display: grid; gap: 1.6rem; }
+  .ha-st__p { font-family: var(--ha-serif); font-size: clamp(1.45rem, 0.95rem + 1.5vw, 2.4rem); line-height: 1.28; letter-spacing: -0.005em; text-wrap: pretty; }
+  .ha-st__count { display: none; align-items: center; gap: 1rem; font-size: 0.68rem; letter-spacing: 0.2em; color: var(--grey); }
+  .ha-st__count i { position: relative; width: 6rem; height: 1px; background: var(--faint); }
+  .ha-st__count b { position: absolute; inset: 0; background: var(--ivory); transform: scaleX(var(--sp, 0.25)); transform-origin: left; transition: transform 0.4s; }
+  .ha-st__slot { justify-self: center; width: min(30vw, 30rem); aspect-ratio: 1; }
+
+  .ha.is-js .ha-st { height: calc(var(--live) * 5); }
+  .ha.is-js .ha-st__pin { position: sticky; top: var(--ha-top, var(--h)); height: var(--live); padding-block: 0; }
+  .ha.is-js .ha-st__light { opacity: 1; }
+  .ha.is-js .ha-st__paras { display: grid; gap: 0; }
+  .ha.is-js .ha-st__p { grid-area: 1 / 1; opacity: 0; transform: translateY(18px); filter: blur(6px); transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.9s ease; }
+  .ha.is-js .ha-st__p.is-on { opacity: 1; transform: none; filter: none; transition-delay: 0.25s; }
+  .ha.is-js .ha-st__count { display: flex; }
+
+  /* ---------- 3 why ---------- */
+  .ha-wy { position: relative; z-index: 2; background: var(--paper); color: var(--ink); }
+  .ha-wy__spread { position: relative; display: grid; align-items: end; min-height: 100svh; padding: 0 var(--pad) clamp(3.5rem, 9vh, 6rem); overflow: hidden; color: var(--ivory); background: var(--ink); }
+  .ha-wy__img { position: absolute; inset: -8% 0; transform: translate3d(0, var(--py2, 0px), 0); will-change: transform; }
+  .ha-wy__img img { object-position: 50% 50%; filter: brightness(0.7) saturate(0.85); }
+  .ha-wy__shade { position: absolute; inset: 0; background: linear-gradient(180deg, var(--ink) 0, rgb(11 11 12 / 0) 22%, rgb(11 11 12 / 0) 45%, rgb(11 11 12 / 0.85) 100%); }
+  .ha-wy__head { position: relative; display: grid; gap: 1.6rem; max-width: 70rem; }
+  .ha-wy__title { font-family: var(--ha-serif); font-weight: 400; font-size: clamp(2.6rem, 1rem + 5.6vw, 7rem); line-height: 1; letter-spacing: -0.03em; text-wrap: balance; }
+  .ha-wy__text { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(2rem, 7vw, 8rem); max-width: 80rem; margin-inline: auto; padding: clamp(5rem, 11vw, 9rem) var(--pad); }
+  .ha-wy__lead { font-family: var(--ha-serif); font-size: clamp(1.5rem, 1rem + 1.4vw, 2.5rem); line-height: 1.25; letter-spacing: -0.01em; }
+  .ha-wy__lead p + p { margin-top: 1.2em; color: var(--grey-2); }
+  .ha-wy__body { align-self: end; max-width: 30rem; font-size: clamp(0.95rem, 0.9rem + 0.2vw, 1.05rem); line-height: 1.8; color: #4b4943; }
+  .ha-wy__body p + p { margin-top: 1.2em; }
+  .ha-wy__body p:last-child { padding-top: 1.4rem; border-top: 1px solid rgb(11 11 12 / 0.15); font-family: var(--ha-serif); font-size: 1.3em; line-height: 1.4; color: var(--ink); }
+
+  /* ---------- 4 beliefs (marquee + numbered steps) ---------- */
+  .ha-bl { position: relative; z-index: 2; background: var(--ink); overflow-x: clip; padding-block: clamp(5rem, 11vw, 9rem) clamp(6rem, 12vw, 10rem); }
+  .ha-bl__bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .ha-bl__band { position: absolute; left: -25%; width: 150%; height: clamp(10rem, 22vw, 22rem); background: linear-gradient(180deg, transparent, rgb(241 237 228 / 0.025), transparent); }
+  .ha-bl__band--a { top: 22%; transform: rotate(-28deg); }
+  .ha-bl__band--b { top: 58%; transform: rotate(28deg); }
+
+  .ha-bl__marquee-wrap { position: relative; min-height: clamp(14rem, 32vw, 30rem); display: grid; align-items: center; padding-block: clamp(2rem, 5vw, 4rem); overflow: hidden; }
+  .ha-bl__marquee { display: grid; gap: 0.25em; transform: translate3d(0, var(--mqy, 0px), 0); will-change: transform; }
+  .ha-bl__kicker { text-align: center; margin-bottom: clamp(1rem, 2vw, 1.8rem); }
+  .ha-bl__m-track { overflow: visible; display: flex; justify-content: center; }
+  .ha-bl__m-line { font-family: var(--ha-serif); font-weight: 400; font-size: clamp(2.6rem, 1rem + 6.4vw, 7.6rem); line-height: 0.98; letter-spacing: -0.03em; white-space: nowrap; color: var(--ivory); will-change: transform; }
+  .ha-bl__m-line--right { transform: translate3d(var(--mqx-r, 0%), 0, 0); }
+  .ha-bl__m-line--left { transform: translate3d(var(--mqx-l, 0%), 0, 0); color: var(--grey); }
+
+  .ha-bl__steps { position: relative; margin-top: clamp(3rem, 6vw, 5.5rem); }
+  .ha-bl__grid { max-width: 80rem; margin-inline: auto; padding-inline: var(--pad); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: clamp(2.5rem, 6vw, 6.5rem); align-items: start; }
+  .ha-bl__list { list-style: none; margin: 0; padding: 0; }
+  .ha-bl__item { position: relative; border-top: 1px solid var(--faint); cursor: default; }
+  .ha-bl__item:last-child { border-bottom: 1px solid var(--faint); }
+  .ha-bl__overlay { position: absolute; inset: 0; background: rgb(241 237 228 / 0.035); opacity: 0; transform: scaleY(0.92); transform-origin: center; transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); pointer-events: none; }
+  .ha-bl__item:hover .ha-bl__overlay, .ha-bl__item.is-active .ha-bl__overlay { opacity: 1; transform: scaleY(1); }
+
+  .ha-bl__inner { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: clamp(1.5rem, 3.5vw, 3.2rem); padding: clamp(2.4rem, 4.8vw, 3.8rem) clamp(0.8rem, 2vw, 1.6rem); }
+
+  .ha-bl__num-wrap { position: relative; display: inline-flex; align-items: center; padding-right: 2.2rem; opacity: calc(0.2 + var(--enter, 1) * 0.8); transform: translate3d(calc((1 - var(--enter, 1)) * 3rem), 0, 0); will-change: transform, opacity; }
+  .ha-bl__num { display: block; font-family: var(--ha-serif); font-weight: 400; font-size: clamp(3.2rem, 2rem + 2.8vw, 4.8rem); line-height: 1; letter-spacing: -0.03em; color: var(--ivory); font-variant-numeric: lining-nums tabular-nums; }
+  .ha-bl__slash { position: absolute; right: 0.2rem; top: -0.15rem; width: 1px; height: clamp(3.6rem, 2.2rem + 3.2vw, 5.4rem); background: rgb(241 237 228 / 0.28); transform: rotate(24deg); transform-origin: top right; pointer-events: none; }
+
+  .ha-bl__content { display: grid; gap: 0.85rem; padding-top: 0.15rem; }
+  .ha-bl__title { font-family: var(--ha-serif); font-weight: 400; font-size: clamp(1.5rem, 1.05rem + 1.25vw, 2.2rem); line-height: 1.14; letter-spacing: -0.015em; color: var(--ivory); opacity: calc(0.2 + var(--enter, 1) * 0.8); transform: translate3d(calc((1 - var(--enter, 1)) * 4rem), 0, 0); will-change: transform, opacity; transition: color 0.35s ease; }
+  .ha-bl__text { max-width: 38ch; font-size: clamp(0.92rem, 0.88rem + 0.18vw, 1.02rem); line-height: 1.75; color: var(--grey); opacity: calc(0.15 + var(--enter-p, 1) * 0.85); transform: translate3d(calc((1 - var(--enter-p, 1)) * 5rem), 0, 0); will-change: transform, opacity; }
+  .ha-bl__thumb { display: none; margin-top: 0.8rem; aspect-ratio: 4 / 3; overflow: hidden; background: var(--ink-2); }
+
+  .ha-bl__stage { position: sticky; top: calc(var(--ha-top, 4rem) + clamp(2rem, 5vh, 4.5rem)); }
+  .ha-bl__frame { position: relative; width: 100%; max-width: 27rem; margin-left: auto; aspect-ratio: 3 / 4; overflow: hidden; background: var(--ink-2); border: 1px solid var(--faint); }
+  .ha-bl__slide { position: absolute; inset: 0; margin: 0; opacity: 0; transform: scale(1.06); transition: opacity 0.65s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); pointer-events: none; }
+  .ha-bl__slide.is-active { opacity: 1; transform: scale(1); z-index: 1; }
+  .ha-bl__slide img { width: 100%; height: 100%; object-fit: cover; }
+
+  @media screen and (max-width: 899px) {
+    .ha-bl__grid { grid-template-columns: 1fr; }
+    .ha-bl__stage { display: none; }
+    .ha-bl__thumb { display: block; grid-column: 1 / -1; }
+  }
+
+  .ha-st__sheen { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(36vmax 36vmax at var(--shx, 72%) var(--shy, 48%), rgb(241 237 228 / 0.09), transparent 65%); opacity: 0.85; transition: opacity 0.4s; }
+  .ha-st__slot-wrap { position: relative; justify-self: center; display: grid; justify-items: center; gap: 1rem; }
+  .ha-st__gem-label { font-size: 0.64rem; letter-spacing: 0.36em; text-transform: uppercase; color: var(--metal); opacity: 0.85; transition: opacity 0.4s ease; }
+
+  .ha-wy__text--single { grid-template-columns: minmax(0, 48rem); justify-content: center; }
+  .ha-wy__note { align-self: end; max-width: 26rem; padding-top: 1.4rem; border-top: 1px solid rgb(11 11 12 / 0.16); display: grid; gap: 0.75rem; }
+  .ha-wy__note-copy { font-size: clamp(0.92rem, 0.88rem + 0.18vw, 1.02rem); line-height: 1.75; color: #4b4943; }
+
+  .ha-bl__item:focus-visible { outline: 1px solid var(--metal); outline-offset: -2px; }
+  .ha-bl__link { display: inline-flex; align-items: center; gap: 0.45rem; margin-top: 0.4rem; font-size: 0.68rem; letter-spacing: 0.24em; text-transform: uppercase; color: var(--metal); text-decoration: none; transition: color 0.3s, gap 0.3s; }
+  .ha-bl__link:hover { color: var(--ivory); gap: 0.7rem; }
+
+  .ha-bl__frame-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; padding: 2.2rem 1.25rem 1rem; background: linear-gradient(180deg, transparent, rgb(11 11 12 / 0.88) 70%); display: grid; gap: 0.65rem; }
+  .ha-bl__frame-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+  .ha-bl__frame-count { font-size: 0.64rem; letter-spacing: 0.24em; color: var(--metal); flex-shrink: 0; }
+  .ha-bl__frame-title { font-family: var(--ha-serif); font-size: 0.98rem; color: var(--ivory); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ha-bl__prog { height: 1px; background: rgb(241 237 228 / 0.18); overflow: hidden; }
+  .ha-bl__prog i { display: block; height: 100%; background: var(--metal); transform-origin: left; transform: scaleX(var(--bl-prog, 0.25)); transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1); }
+
+  /* ---------- 4b stones in focus ---------- */
+  .ha-cur { position: relative; z-index: 2; background: var(--ink); border-top: 1px solid var(--faint); padding: clamp(4.5rem, 9vw, 8rem) var(--pad); }
+  .ha-cur__head { max-width: 80rem; margin: 0 auto clamp(2.5rem, 5vw, 4rem); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1.5rem; }
+  .ha-cur__title { margin-top: 0.65rem; font-family: var(--ha-serif); font-weight: 400; font-size: clamp(2rem, 1.2rem + 2.4vw, 3.4rem); line-height: 1.08; letter-spacing: -0.02em; color: var(--ivory); }
+  .ha-cur__all { font-size: 0.68rem; letter-spacing: 0.24em; text-transform: uppercase; color: var(--metal); text-decoration: none; padding-bottom: 0.35rem; border-bottom: 1px solid rgb(185 168 130 / 0.35); transition: color 0.3s, border-color 0.3s; }
+  .ha-cur__all:hover { color: var(--ivory); border-color: var(--ivory); }
+  .ha-cur__grid { max-width: 80rem; margin-inline: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(1rem, 2.2vw, 2rem); }
+  .ha-card { display: grid; gap: 0.9rem; text-decoration: none; color: inherit; }
+  .ha-card__media { position: relative; aspect-ratio: 3 / 4; overflow: hidden; background: var(--ink-2); border: 1px solid var(--faint); }
+  .ha-card__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.55s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .ha-card__img--2 { opacity: 0; }
+  .ha-card:hover .ha-card__img--1 { transform: scale(1.04); }
+  .ha-card:hover .ha-card__img--2 { opacity: 1; transform: scale(1.02); }
+  .ha-card__info { display: grid; gap: 0.25rem; }
+  .ha-card__title { font-family: var(--ha-serif); font-size: 1.05rem; color: var(--ivory); line-height: 1.25; }
+  .ha-card__price { font-size: 0.78rem; letter-spacing: 0.08em; color: var(--grey); }
+  @media screen and (max-width: 899px) {
+    .ha-cur__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  /* ---------- 5 closing ---------- */
+  .ha-end { position: relative; display: grid; align-content: center; min-height: 100svh; padding: 4rem var(--pad) 7rem; text-align: center; overflow: hidden; background: var(--ink); }
+  .ha-end__bg { position: absolute; inset: 0; opacity: 0.38; }
+  .ha-end__bg img { object-position: 50% 30%; filter: grayscale(0.4) brightness(0.75); }
+  .ha-end__shade { position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 55%, rgb(11 11 12 / 0.4), rgb(11 11 12 / 0.95)); }
+  .ha-end__inner { position: relative; display: grid; justify-items: center; gap: 1.3rem; }
+  .ha-end__line { font-family: var(--ha-serif); font-size: clamp(1.7rem, 1rem + 2.6vw, 3.4rem); line-height: 1.18; }
+  .ha-end__line span { color: var(--grey); }
+  .ha-end__brand { margin-top: 0.8rem; font-family: var(--ha-serif); font-size: clamp(4.2rem, 1rem + 13vw, 14rem); line-height: 0.95; letter-spacing: 0.1em; padding-left: 0.1em; }
+  .ha-end__tag { font-size: 0.66rem; letter-spacing: 0.42em; text-transform: uppercase; color: var(--grey); }
+  .ha-cta { position: relative; margin-top: 1.6rem; padding: 1.05rem 2.4rem; border: 1px solid rgb(241 237 228 / 0.4); color: var(--ivory); font-size: 0.68rem; letter-spacing: 0.26em; text-transform: uppercase; text-decoration: none; overflow: hidden; isolation: isolate; transition: color 0.45s, border-color 0.45s; }
+  .ha-cta::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--ivory); transform: translateY(101%); transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .ha-cta:hover { color: var(--ink); border-color: var(--ivory); }
+  .ha-cta:hover::before { transform: none; }
+  .ha-cta:focus-visible { outline: 1px solid var(--metal); outline-offset: 4px; }
+
+  /* ---------- the stone ---------- */
+  .ha.is-js .ha-stone { position: fixed; left: 0; top: 0; z-index: 30; display: block; width: 0; height: 0; opacity: 0; pointer-events: none; }
+  .ha-stone__body { position: absolute; left: 0; top: 0; width: var(--sw, 30vw); transform: translate3d(var(--sx, 0px), var(--sy, 0px), 0) translate(-50%, -50%) perspective(1400px) rotateX(var(--srx, 0deg)) rotateY(var(--sry, 0deg)) rotateZ(var(--srz, 0deg)); filter: drop-shadow(0 40px 46px rgb(0 0 0 / 0.55)) brightness(var(--sb, 1)); will-change: transform; }
+  .ha-stone__body img { height: auto; object-fit: contain; }
+  .ha-stone__v { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 1s ease; }
+  .ha-stone__v.is-on { position: relative; opacity: 1; }
+
+  /* ---------- small screens ---------- */
   @media screen and (max-width: 749px) {
-    .ah-hero {
-      align-items: flex-end;
-      padding-bottom: 6rem;
-    }
-
-    .ah-hero__copy {
-      max-width: none;
-    }
-
-    .ah-ch1 {
-      height: 220vh;
-    }
-
-    .ah-ch1__sticky {
-      grid-template-columns: 1fr;
-      align-items: end;
-      padding-bottom: 4rem;
-    }
-
-    .ah-ch1__copy {
-      grid-column: 1;
-    }
-
-    .ah-ch1__names {
-      inset: 14vh 0 auto;
-    }
-
-    .ah-distance {
-      min-height: 140vh;
-    }
-
-    .ah-cloud__card--1 { width: 34vw; left: 4%; top: 4%; }
-    .ah-cloud__card--2 { width: 26vw; left: 66%; top: 8%; }
-    .ah-cloud__card--3 { width: 28vw; left: 68%; top: 74%; }
-    .ah-cloud__card--4 { width: 24vw; left: 2%; top: 80%; }
-    .ah-cloud__card--5,
-    .ah-cloud__card--6,
-    .ah-cloud__card--7,
-    .ah-cloud__card--8 { display: none; }
-
-    .ah-distance__text {
-      padding: 1.5rem;
-      background: rgb(251 248 243 / 0.82);
-      backdrop-filter: blur(6px);
-    }
-
-    .ah-track {
-      flex-direction: column;
-      width: auto;
-    }
-
-    .ah-card {
-      width: 100%;
-      aspect-ratio: auto;
-      min-height: 15rem;
-      gap: 1rem;
-    }
-
-    .ah-card__art {
-      width: 7rem;
-      margin: 0;
-    }
-
-    .ah-craft,
-    .ah-language__grid {
-      grid-template-columns: 1fr;
-    }
-
-    .ah-language__media {
-      width: 75%;
-      justify-self: end;
-    }
+    .ha-hero__cue { display: none; }
+    .ha.is-js .ha-line { display: none; }
+    .ha-st__pin { grid-template-columns: 1fr; }
+    .ha-st__slot-wrap { display: none; }
+    .ha.is-js .ha-st__pin { grid-template-rows: 1fr auto; align-items: end; padding-bottom: 4.5rem; }
+    .ha.is-js .ha-st__slot-wrap { display: grid; grid-row: 1; align-self: center; }
+    .ha.is-js .ha-st__slot { width: 62vw; }
+    .ha.is-js .ha-st__copy { grid-row: 2; gap: 1.4rem; }
+    .ha-st__p { font-size: clamp(1.25rem, 1rem + 1.6vw, 1.6rem); }
+    .ha-wy__text { grid-template-columns: 1fr; }
+    .ha-bl__m-line { font-size: clamp(1.85rem, 7.5vw, 2.8rem); }
+    .ha-bl__inner { grid-template-columns: 1fr; gap: 1.4rem; padding-inline: 0; }
+    .ha.is-js .ha-bar span:first-child { display: none; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ah-scroll-cue span {
-      animation: none;
-    }
+    .ha.is-ready .ha-in, .ha.is-js .ha-rise { opacity: 1; transform: none; transition: none; }
+    .ha-hero__cue i { animation: none; }
   }
 {% endstylesheet %}
 
@@ -978,53 +518,77 @@
   "tag": "section",
   "settings": [
     { "type": "header", "content": "Style" },
-    { "type": "font_picker", "id": "display_font", "label": "Display font", "default": "cormorant_n4" },
+    { "type": "font_picker", "id": "display_font", "label": "Serif font", "default": "playfair_display_n4" },
+    { "type": "text", "id": "brand", "label": "Brand", "default": "HASTI" },
+    { "type": "text", "id": "since", "label": "Since line", "default": "Gemstones since 1995" },
+    { "type": "image_picker", "id": "stone_image", "label": "Stone (transparent PNG or WebP)", "info": "Optional. A custom stone keeps one colour. Empty uses the built-in stone, which changes gem through the story (colour-graded from one free-licence photograph)." },
 
-    { "type": "header", "content": "Opening" },
-    { "type": "text", "id": "eyebrow", "label": "Small text", "default": "About HASTI" },
-    { "type": "textarea", "id": "hero_line_1", "label": "Headline", "default": "Some things are part of your world before they become part of your story." },
-    { "type": "text", "id": "hero_line_2", "label": "Second line", "default": "For me, that was gemstones." },
+    { "type": "header", "content": "Hero" },
+    { "type": "image_picker", "id": "hero_image", "label": "Photograph", "info": "No 3D in the first fold." },
+    { "type": "image_picker", "id": "hero_image_mobile", "label": "Photograph (mobile)" },
+    { "type": "text", "id": "hero_title", "label": "Heading", "default": "The feeling of a colour." },
+    { "type": "textarea", "id": "hero_text", "label": "Text", "default": "Jewellery born from a lifelong familiarity with gemstones and a desire to see them differently." },
 
-    { "type": "header", "content": "Chapter one" },
-    { "type": "text", "id": "ch1_title", "label": "Heading", "default": "I grew up around gemstones." },
-    { "type": "richtext", "id": "ch1_text", "label": "Text", "info": "The words sapphires, rubies and emeralds light up as the 3D gem changes colour." },
-    { "type": "richtext", "id": "ch2_text", "label": "Floating products text" },
-    { "type": "collection", "id": "gallery_collection", "label": "Floating products collection", "info": "Defaults to all products." },
+    { "type": "header", "content": "The founder's story" },
+    { "type": "text", "id": "story_label", "label": "Label", "default": "The Founder's Story" },
+    { "type": "textarea", "id": "story_1", "label": "Paragraph 1", "default": "I grew up in a family that has worked with gemstones since 1995. Long before I understood their value, I knew them by their colours." },
+    { "type": "textarea", "id": "story_2", "label": "Paragraph 2", "default": "I watched rough stones take shape, colours change under different lights and the smallest details make one stone entirely different from another." },
+    { "type": "textarea", "id": "story_3", "label": "Paragraph 3", "default": "Somewhere along the way, I fell in love with what made them different, rather than what made them perfect." },
+    { "type": "textarea", "id": "story_4", "label": "Paragraph 4", "default": "HASTI is my way of bringing that fascination into the world of jewellery." },
 
-    { "type": "header", "content": "The question" },
-    { "type": "text", "id": "question_lead", "label": "Lead", "default": "And I kept wondering:" },
-    { "type": "textarea", "id": "question", "label": "Question" },
-    { "type": "text", "id": "question_answer", "label": "Answer line", "default": "That question became" },
-    { "type": "text", "id": "brand_word", "label": "Brand word", "default": "HASTI" },
+    { "type": "header", "content": "Why we exist" },
+    { "type": "text", "id": "why_label", "label": "Label", "default": "Why We Exist" },
+    { "type": "image_picker", "id": "why_image", "label": "Full-bleed photograph" },
+    { "type": "textarea", "id": "why_title", "label": "Heading", "default": "Extraordinary stones deserve extraordinary design." },
+    { "type": "richtext", "id": "why_lead", "label": "Lead", "default": "<p>Gemstones have never felt ordinary to me. Yet, somewhere in the world of jewellery, their individuality often gets lost in familiar designs.</p><p>HASTI was born from a desire to change that.</p>" },
+    { "type": "richtext", "id": "why_body", "label": "Body" },
+    { "type": "text", "id": "why_note_label", "label": "Provenance label (shown when Body is empty)", "default": "Since 1995" },
+    { "type": "textarea", "id": "why_note", "label": "Provenance note (shown when Body is empty)", "default": "Every gemstone is chosen for its character, colour depth, and natural form before a single sketch is drawn." },
 
-    { "type": "header", "content": "The details" },
-    { "type": "text", "id": "details_title", "label": "Heading", "default": "The Details are the Design" },
-    { "type": "textarea", "id": "details_intro", "label": "Intro" },
-    { "type": "richtext", "id": "details_text", "label": "Text" },
-    { "type": "text", "id": "detail_1", "label": "Detail card 1" },
-    { "type": "text", "id": "detail_2", "label": "Detail card 2" },
-    { "type": "text", "id": "detail_3", "label": "Detail card 3" },
-    { "type": "text", "id": "detail_4", "label": "Detail card 4" },
-    { "type": "text", "id": "detail_5", "label": "Detail card 5" },
-    { "type": "image_picker", "id": "craft_image", "label": "Craft image" },
-    { "type": "richtext", "id": "craft_text", "label": "Craft text" },
-    { "type": "textarea", "id": "heart_text", "label": "Statement" },
-    { "type": "text", "id": "heart_line", "label": "Statement line" },
-    { "type": "textarea", "id": "inseparable_1", "label": "Stone and metal, first line" },
-    { "type": "text", "id": "inseparable_2", "label": "Stone and metal, second line" },
+    { "type": "header", "content": "What we believe" },
+    { "type": "text", "id": "believe_label", "label": "Label", "default": "What We Believe" },
+    { "type": "text", "id": "believe_marquee_1", "label": "Marquee line 1", "default": "Jewellery That Begins" },
+    { "type": "text", "id": "believe_marquee_2", "label": "Marquee line 2", "default": "With The Gemstone" },
+    { "type": "paragraph", "content": "Add one Belief block per row." },
 
-    { "type": "header", "content": "Language" },
-    { "type": "text", "id": "lang_title", "label": "Heading", "default": "Still Finding our Language." },
-    { "type": "richtext", "id": "lang_text", "label": "Text" },
-    { "type": "image_picker", "id": "language_image", "label": "Image" },
-    { "type": "textarea", "id": "ambition", "label": "Ambition" },
-    { "type": "text", "id": "pov_words", "label": "Point of view words", "info": "Separate with |", "default": "contemporary|considered|quietly distinctive" },
-    { "type": "text", "id": "closing_1", "label": "Closing line 1" },
-    { "type": "text", "id": "closing_2", "label": "Closing line 2" },
-    { "type": "text", "id": "closing_highlight", "label": "Underlined words in closing line 2", "default": "a little different" },
+    { "type": "header", "content": "Stones in focus" },
+    { "type": "checkbox", "id": "show_curated", "label": "Show curated product strip", "default": true },
+    { "type": "text", "id": "curated_label", "label": "Label", "default": "Stones in Focus" },
+    { "type": "text", "id": "curated_title", "label": "Heading", "default": "Pieces shaped by colour." },
+    { "type": "text", "id": "curated_cta", "label": "View all label", "default": "View collection" },
+    { "type": "collection", "id": "featured_collection", "label": "Collection" },
+
+    { "type": "header", "content": "Closing" },
+    { "type": "image_picker", "id": "closing_image", "label": "Background photograph" },
+    { "type": "text", "id": "closing_line_1", "label": "Line 1", "default": "Some things are worn." },
+    { "type": "text", "id": "closing_line_2", "label": "Line 2", "default": "Some things are felt." },
+    { "type": "text", "id": "closing_tag", "label": "Tagline", "default": "The feeling of a colour" },
     { "type": "text", "id": "cta_label", "label": "Button label", "default": "Explore the collection" },
     { "type": "url", "id": "cta_link", "label": "Button link" }
   ],
-  "presets": [{ "name": "About HASTI story" }]
+  "blocks": [
+    {
+      "type": "belief",
+      "name": "Belief",
+      "settings": [
+        { "type": "image_picker", "id": "image", "label": "Photograph" },
+        { "type": "text", "id": "title", "label": "Title", "default": "Colour is a form of confidence." },
+        { "type": "textarea", "id": "text", "label": "Text", "default": "Colour has the ability to change how we feel, how we dress and how we express ourselves." },
+        { "type": "text", "id": "link_label", "label": "Optional link label" },
+        { "type": "url", "id": "link", "label": "Optional link" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "About HASTI story",
+      "blocks": [
+        { "type": "belief", "settings": { "title": "Colour is a form of confidence.", "text": "Colour has the ability to change how we feel, how we dress and how we express ourselves." } },
+        { "type": "belief", "settings": { "title": "Who decides what is precious?", "text": "Sometimes, the most precious piece is simply the one that feels most like you." } },
+        { "type": "belief", "settings": { "title": "Individuality over perfection.", "text": "An unusual shape, an unexpected colour, a natural irregularity. The things that make a gemstone different are often the things that make it beautiful." } },
+        { "type": "belief", "settings": { "title": "Never just an accent.", "text": "Jewellery is not something we believe should merely complete an outfit. It can define it, disrupt it or become an expression in itself." } }
+      ]
+    }
+  ]
 }
 {% endschema %}

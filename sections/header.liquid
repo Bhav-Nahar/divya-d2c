@@ -219,7 +219,9 @@
     assign background_transparent_color_value = 'bottom'
   endif
 
-  assign order = 'top_links,' | append: order
+  if section.settings.menu_row != 'top'
+    assign order = 'top_links,' | append: order
+  endif
   assign contact_url = section.settings.top_link_1_url | default: '/pages/contact'
   assign about_url = section.settings.top_link_2_url | default: '/pages/about-us'
 %}
@@ -541,72 +543,78 @@
     }
   }
 
-  .header[transparent] {
-    --language-button-background-color: transparent;
-    --language-button-border-color: transparent;
-    --header-content-transition-timing: calc(var(--submenu-animation-speed) - var(--animation-speed-fast))
-      var(--animation-speed-fast) var(--ease-out-cubic);
+  @media screen and (min-width: 750px) {
+    .header[transparent] {
+      --language-button-background-color: transparent;
+      --language-button-border-color: transparent;
+      --header-content-transition-timing: calc(var(--submenu-animation-speed) - var(--animation-speed-fast))
+        var(--animation-speed-fast) var(--ease-out-cubic);
 
-    --closed-underlay-height: 0px;
+      --closed-underlay-height: 0px;
 
-    /* used to display the appropriate logo based on transparency state */
-    --header-logo-display: none;
-    --header-logo-inverse-display: block;
+      /* used to display the appropriate logo based on transparency state */
+      --header-logo-display: none;
+      --header-logo-inverse-display: block;
 
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
 
-    z-index: var(--layer-overlay);
+      z-index: var(--layer-overlay);
 
-    &[transparent='not-sticky'][data-sticky-state='active'],
-    &:has(.menu-list__list-item > .menu-list__link:not([aria-haspopup]):hover) {
-      --header-logo-display: unset;
-      --header-logo-inverse-display: unset;
-      --color-foreground: inherit;
-      --color-foreground-rgb: inherit;
-      --color-background: inherit;
-      --color-background-rgb: inherit;
-      --color-border: inherit;
-      --color-border-rgb: inherit;
-      --closed-underlay-height: 100%;
-    }
+      &[transparent='not-sticky'][data-sticky-state='active'],
+      &:hover,
+      &:has(.menu-list__list-item > .menu-list__link:not([aria-haspopup]):hover) {
+        --header-logo-display: unset;
+        --header-logo-inverse-display: unset;
+        --color-foreground: inherit;
+        --color-foreground-rgb: inherit;
+        --color-background: inherit;
+        --color-background-rgb: inherit;
+        --color-border: inherit;
+        --color-border-rgb: inherit;
+        --closed-underlay-height: 100%;
+      }
 
-    /** For transparent header, apply transparent text color to rows when menu is not hovered */
-    &:not([data-sticky-state='active']):not(:has(.menu-list__link:hover)):not(:has(header-menu[aria-expanded='true']))
-      .header__row {
-      --color-foreground: var(--color-transparent-text);
-      --color-foreground-rgb: var(--color-transparent-text-rgb);
-      --color-border: var(--color-transparent-text);
-      --color-border-rgb: var(--color-transparent-text-rgb);
-      --color-primary-button-background: var(--color-transparent-text);
-      --color-primary-button-text: var(--color-transparent-text-contrast);
-    }
+      /** For transparent header, apply transparent text color to rows when menu is not hovered */
+      &:not([data-sticky-state='active']):not(:hover):not(:has(.menu-list__link:hover)):not(:has(header-menu[aria-expanded='true']))
+        .header__row {
+        --color-foreground: var(--color-transparent-text);
+        --color-foreground-rgb: var(--color-transparent-text-rgb);
+        --color-border: transparent;
+        --color-border-rgb: var(--color-transparent-text-rgb);
+        --border-bottom-color: transparent;
+        --border-bottom-width: 0px;
+        --color-primary-button-background: var(--color-transparent-text);
+        --color-primary-button-text: var(--color-transparent-text-contrast);
+      }
 
-    /* Swap the cart bubble in transparent state only when using the default
-       style. Custom bubble colors apply unchanged across header states. */
-    &[data-bubble-style='default']:not([data-sticky-state='active']):not(:has(.menu-list__link:hover)):not(
-        :has(header-menu[aria-expanded='true'])
-      )
-      .header__row {
-      --cart-bubble-background: var(--color-transparent-text, var(--cart-bubble-background-fallback));
-      --cart-bubble-text: var(--color-transparent-text-contrast, var(--cart-bubble-text-fallback));
-    }
+      /* Swap the cart bubble in transparent state only when using the default
+         style. Custom bubble colors apply unchanged across header states. */
+      &[data-bubble-style='default']:not([data-sticky-state='active']):not(:hover):not(:has(.menu-list__link:hover)):not(
+          :has(header-menu[aria-expanded='true'])
+        )
+        .header__row {
+        --cart-bubble-background: var(--color-transparent-text, var(--cart-bubble-background-fallback));
+        --cart-bubble-text: var(--color-transparent-text-contrast, var(--cart-bubble-text-fallback));
+      }
 
-    /* Multiple selectors for performance: each simple :has() check is faster than one complex selector with multiple conditions */
-    &:has(.mega-menu__list:hover),
-    &:has(.menu-list__link:hover),
-    &:has(header-menu[aria-expanded='true']) {
-      --header-logo-display: unset;
-      --header-logo-inverse-display: unset;
-      --color-foreground: inherit;
-      --color-foreground-rgb: inherit;
-      --color-background: inherit;
-      --color-background-rgb: inherit;
-      --color-border: inherit;
-      --color-border-rgb: inherit;
-      --header-content-transition-timing: var(--submenu-animation-speed) var(--ease-out-cubic);
+      /* Multiple selectors for performance: each simple :has() check is faster than one complex selector with multiple conditions */
+      &:hover,
+      &:has(.mega-menu__list:hover),
+      &:has(.menu-list__link:hover),
+      &:has(header-menu[aria-expanded='true']) {
+        --header-logo-display: unset;
+        --header-logo-inverse-display: unset;
+        --color-foreground: inherit;
+        --color-foreground-rgb: inherit;
+        --color-background: inherit;
+        --color-background-rgb: inherit;
+        --color-border: inherit;
+        --color-border-rgb: inherit;
+        --header-content-transition-timing: var(--submenu-animation-speed) var(--ease-out-cubic);
+      }
     }
   }
 
@@ -934,6 +942,15 @@
       padding-block: 0;
       padding-inline: 0 var(--padding-3xs);
 
+      header-drawer {
+        grid-area: leftA;
+        display: flex;
+      }
+
+      .header-menu {
+        display: none;
+      }
+
       .header-logo {
         grid-area: center;
       }
@@ -1069,8 +1086,10 @@
   }
 
   /* Transparent header layout. Keep this in sync with snippets/section.liquid's first-section height compensation. */
-  body:has(#header-component[transparent]) .content-for-layout > .shopify-section:first-child {
-    margin-top: calc(var(--header-group-height) * -1);
+  @media screen and (min-width: 750px) {
+    body:has(#header-component[transparent]) .content-for-layout > .shopify-section:first-child {
+      margin-top: calc(var(--header-group-height) * -1);
+    }
   }
 
   body:has(#header-component[transparent]) #header-group > .header-section {
@@ -1084,8 +1103,45 @@
   }
 
   /* When the header is transparent, add a margin to a potential header-section below it */
-  .header-section:has(.header[transparent]) + .shopify-section {
-    margin-top: var(--header-height);
+  @media screen and (min-width: 750px) {
+    .header-section:has(.header[transparent]) + .shopify-section {
+      margin-top: var(--header-height);
+    }
+  }
+
+  /* Editorial single-row desktop navigation polish */
+  @media screen and (min-width: 750px) {
+    .header:not(.header--compact) .header__row--top {
+      --header-padding: 14px;
+    }
+
+    .header-menu .menu-list__list {
+      gap: 20px;
+    }
+
+    .header-menu .menu-list__link {
+      position: relative;
+      letter-spacing: 0.14em;
+      padding-block: 6px;
+    }
+
+    .header-menu .menu-list__link::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 2px;
+      height: 1px;
+      background: currentColor;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    .header-menu .menu-list__link:hover::after,
+    .header-menu .menu-list__link[aria-current='page']::after {
+      transform: scaleX(1);
+    }
   }
 
   /* Optimize layout performance for hidden menus */

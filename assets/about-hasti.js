@@ -1,633 +1,430 @@
 /*
- * About HASTI: scroll story.
- * GSAP + ScrollTrigger drive the chapters; three.js renders the gemstone.
- * Libraries load from jsDelivr only on this page. If anything fails to load,
- * the page stays a fully readable static layout.
+ * About HASTI. Vanilla, no libraries.
+ *  - Entrance, hero rise, progress line, cursor dot, quiet bottom bar.
+ *  - The founder's story is pinned: one paragraph at a time, while the light moves and the one stone
+ *    turns and changes gem ("colours change under different lights").
+ *  - Belief plates slide sideways while pinned (from 750px).
+ *  - The stone only ever sits in an empty slot, never over the words.
+ * Without JavaScript, or with reduced motion, the page is a complete, still layout.
  */
 
-const GSAP = 'https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js';
-const SCROLL_TRIGGER = 'https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js';
-const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-
-/* Sapphire, ruby, emerald: the gem colour, the deep page colour, the lit word colour. */
-const PALETTE = [
-  { gem: [0.16, 0.33, 0.86], deep: [11, 21, 49], lit: '#9db8ff' },
-  { gem: [0.78, 0.07, 0.2], deep: [38, 9, 17], lit: '#ff8fa3' },
-  { gem: [0.05, 0.6, 0.38], deep: [6, 30, 22], lit: '#7fe3b5' },
-];
-const GEM_WORDS = [/sapphires?/i, /rubies|ruby/i, /emeralds?/i];
-
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-const loadScript = (src) =>
-  new Promise((resolve, reject) => {
-    const existing = document.querySelector(`script[src="${src}"]`);
-    if (existing) {
-      if (existing.dataset.loaded) return resolve();
-      existing.addEventListener('load', () => resolve());
-      existing.addEventListener('error', reject);
-      return;
-    }
-    const s = document.createElement('script');
-    s.src = src;
-    s.async = true;
-    s.onload = () => {
-      s.dataset.loaded = '1';
-      resolve();
-    };
-    s.onerror = reject;
-    document.head.append(s);
-  });
-
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
-const mixPalette = (v, key) => {
-  const i = Math.max(0, Math.min(PALETTE.length - 1.0001, v));
-  const a = PALETTE[Math.floor(i)][key];
-  const b = PALETTE[Math.floor(i) + 1][key];
-  const t = i - Math.floor(i);
-  return a.map((x, k) => lerp(x, b[k], t));
+const ease = (t) => t * t * (3 - 2 * t);
+const GEMS = ['ruby', 'sapphire', 'emerald', 'amethyst'];
+
+/* Light for each paragraph of the story: position (%), colour (rgb triplet). Warm, then cool. */
+const LIGHTS = [
+  { x: 62, y: 30, c: [255, 236, 210] },
+  { x: 84, y: 58, c: [214, 228, 255] },
+  { x: 70, y: 74, c: [255, 246, 236] },
+  { x: 72, y: 46, c: [245, 240, 230] },
+];
+
+/* Stone poses. at: section; f: how far through it (0..1). Position from an empty slot. */
+const POSES = [
+  { at: '.ha-hero', f: 0.85, pos: '[data-slot]', w: 26, rz: -18, ry: -40, rx: 8, o: 0, b: 0.6 },
+  { at: '[data-st]', f: 0.04, pos: '[data-slot]', w: 26, rz: -10, ry: -28, rx: 6, o: 1, b: 0.85 },
+  { at: '[data-st]', f: 0.34, pos: '[data-slot]', w: 27, rz: 6, ry: 20, rx: -4, o: 1, b: 1.05 },
+  { at: '[data-st]', f: 0.62, pos: '[data-slot]', w: 27, rz: -5, ry: -16, rx: 4, o: 1, b: 0.95 },
+  { at: '[data-st]', f: 0.9, pos: '[data-slot]', w: 26, rz: 9, ry: 26, rx: -5, o: 1, b: 1 },
+  { at: '[data-st]', f: 0.99, pos: '[data-slot]', w: 24, rz: 14, ry: 36, rx: -6, o: 0, b: 1 },
+];
+const MOBILE_W = { 26: 56, 27: 58, 24: 52 };
+
+/* progress (0..1) of a tall section whose sticky child is `pin` */
+function pinProgress(section, pin) {
+  const top = parseFloat(getComputedStyle(pin).top) || 0;
+  const r = section.getBoundingClientRect();
+  return clamp((top - r.top) / Math.max(1, r.height - pin.offsetHeight));
+}
+
+function initEntrance(root) {
+  const pre = root.querySelector('[data-pre]');
+  let seen = false;
+  try {
+    seen = sessionStorage.getItem('hastiAboutEntered') === '1';
+  } catch (e) {
+    /* storage blocked: show it again */
+  }
+  if (!pre || seen) {
+    pre?.classList.add('is-gone');
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    let done = false;
+    const close = () => {
+      if (done) return;
+      done = true;
+      pre.classList.add('is-gone');
+      try {
+        sessionStorage.setItem('hastiAboutEntered', '1');
+      } catch (e) {
+        /* ignore */
+      }
+      setTimeout(resolve, 350);
+    };
+    pre.addEventListener('click', close);
+    setTimeout(close, 2300);
+  });
+}
+
+const GEM_NAMES = {
+  ruby: 'Ruby',
+  sapphire: 'Sapphire',
+  emerald: 'Emerald',
+  amethyst: 'Amethyst',
+  all: 'Under Different Lights',
 };
 
-/* ---------- text splitting ---------- */
+function initStory(root) {
+  const section = root.querySelector('[data-st]');
+  const pin = root.querySelector('[data-st-pin]');
+  const paras = [...root.querySelectorAll('[data-p]')];
+  const n = root.querySelector('[data-st-n]');
+  const gemLabel = root.querySelector('[data-gem-label]');
+  if (!section || !pin || !paras.length) return () => {};
 
-function textNodes(el) {
-  const out = [];
-  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  while (walk.nextNode()) out.push(walk.currentNode);
-  return out;
-}
-
-/** Wrap each word in spans. masked: word rises out of a clipping mask. */
-function splitWords(el, masked = false) {
-  if (el.dataset.split) return [...el.querySelectorAll(masked ? '.ah-m > span' : '.ah-w')];
-  el.dataset.split = '1';
-  const words = [];
-  for (const node of textNodes(el)) {
-    const parts = node.textContent.split(/(\s+)/);
-    const frag = document.createDocumentFragment();
-    for (const part of parts) {
-      if (!part) continue;
-      if (/^\s+$/.test(part)) {
-        frag.append(part);
-        continue;
-      }
-      const inner = document.createElement('span');
-      inner.textContent = part;
-      if (masked) {
-        const m = document.createElement('span');
-        m.className = 'ah-m';
-        m.append(inner);
-        frag.append(m);
-      } else {
-        inner.className = 'ah-w';
-        frag.append(inner);
-      }
-      words.push(inner);
-    }
-    node.replaceWith(frag);
-  }
-  return words;
-}
-
-/** Split into characters, kept inside word groups so lines never break mid-word. */
-function splitChars(el) {
-  if (el.dataset.split) return [...el.querySelectorAll('.ah-c')];
-  el.dataset.split = '1';
-  const chars = [];
-  for (const node of textNodes(el)) {
-    const frag = document.createDocumentFragment();
-    for (const part of node.textContent.split(/(\s+)/)) {
-      if (!part) continue;
-      if (/^\s+$/.test(part)) {
-        frag.append(part);
-        continue;
-      }
-      const word = document.createElement('span');
-      word.className = 'ah-m';
-      for (const ch of part) {
-        const c = document.createElement('span');
-        c.className = 'ah-c';
-        c.textContent = ch;
-        word.append(c);
-        chars.push(c);
-      }
-      frag.append(word);
-    }
-    node.replaceWith(frag);
-  }
-  return chars;
-}
-
-/** Wrap sapphire/ruby/emerald in spans so they can light up. */
-function markGemWords(el) {
-  const found = [];
-  for (const node of textNodes(el)) {
-    let rest = node;
-    for (let g = 0; g < GEM_WORDS.length; g++) {
-      if (found[g]) continue;
-      const m = rest.textContent.match(GEM_WORDS[g]);
-      if (!m) continue;
-      const before = rest.splitText(m.index);
-      const after = before.splitText(m[0].length);
-      const span = document.createElement('span');
-      span.className = 'ah-gemword';
-      span.dataset.gem = g;
-      span.textContent = before.textContent;
-      before.replaceWith(span);
-      found[g] = span;
-      rest = after;
-    }
-  }
-  return found;
-}
-
-function highlightClosing(el) {
-  const phrase = el.dataset.highlight;
-  if (!phrase || el.querySelector('.ah-hl')) return el.querySelector('.ah-hl path');
-  for (const node of textNodes(el)) {
-    const i = node.textContent.indexOf(phrase);
-    if (i < 0) continue;
-    const mid = node.splitText(i);
-    mid.splitText(phrase.length);
-    const span = document.createElement('span');
-    span.className = 'ah-hl';
-    span.textContent = mid.textContent;
-    span.insertAdjacentHTML(
-      'beforeend',
-      '<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M2 14 C40 6, 90 4, 120 9 S175 16, 198 7" /></svg>'
-    );
-    mid.replaceWith(span);
-    return span.querySelector('path');
-  }
-  return null;
-}
-
-/* ---------- 3D gem ---------- */
-
-async function createGem(canvas, state) {
-  let THREE;
-  try {
-    THREE = await import(THREE_URL);
-  } catch {
-    return null;
-  }
-
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
-  } catch {
-    return null;
-  }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-  camera.position.set(0, 0, 8);
-
-  /* A small light studio, baked into an environment map: gives the facets their flashes. */
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const studio = new THREE.Scene();
-  studio.add(new THREE.Mesh(new THREE.BoxGeometry(12, 12, 12), new THREE.MeshBasicMaterial({ color: 0x0a0a0a, side: THREE.BackSide })));
-  const panels = [
-    [0, 5.5, 0, 8, 3, 7],
-    [-5.5, 1, 1, 1.2, 6, 4],
-    [5.5, -0.5, 1.5, 1.5, 5, 5],
-    [1.5, 1.5, 5.5, 2.5, 1.2, 3],
-    [-2, -5.5, 2, 4, 1, 1.5],
-  ];
-  for (const [x, y, z, w, h, k] of panels) {
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k), side: THREE.DoubleSide }));
-    p.position.set(x, y, z);
-    p.lookAt(0, 0, 0);
-    studio.add(p);
-  }
-  scene.environment = pmrem.fromScene(studio, 0.02).texture;
-
-  /* Brilliant-cut profile turned on a lathe; flat shading turns each segment into a facet. */
-  const profile = [
-    [0.001, -1.08],
-    [0.52, -0.58],
-    [1.0, -0.03],
-    [1.0, 0.05],
-    [0.8, 0.27],
-    [0.56, 0.42],
-    [0.001, 0.42],
-  ].map(([x, y]) => new THREE.Vector2(x, y));
-  const geometry = new THREE.LatheGeometry(profile, 16);
-
-  const color = new THREE.Color();
-  const inner = new THREE.MeshPhysicalMaterial({
-    side: THREE.BackSide,
-    roughness: 0.05,
-    metalness: 0,
-    flatShading: true,
-    envMapIntensity: 1.6,
-    emissiveIntensity: 0.35,
-  });
-  const outer = new THREE.MeshPhysicalMaterial({
-    roughness: 0,
-    metalness: 0.15,
-    transparent: true,
-    opacity: 0.58,
-    flatShading: true,
-    clearcoat: 1,
-    clearcoatRoughness: 0,
-    iridescence: 0.5,
-    iridescenceIOR: 1.4,
-    envMapIntensity: 3.2,
-  });
-
-  const gem = new THREE.Group();
-  gem.add(new THREE.Mesh(geometry, inner));
-  gem.add(new THREE.Mesh(geometry, outer));
-  gem.add(
-    new THREE.LineSegments(
-      new THREE.EdgesGeometry(geometry, 1),
-      new THREE.LineBasicMaterial({ color: 0xe8d3a0, transparent: true, opacity: 0.32 })
-    )
-  );
-  gem.rotation.x = 0.42;
-
-  /* A fine gold orbit: the metal to the stone. */
-  const gold = new THREE.MeshStandardMaterial({ color: 0xd8b26e, metalness: 1, roughness: 0.22, envMapIntensity: 1.4 });
-  const orbit = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.012, 12, 160), gold);
-  orbit.rotation.set(1.2, 0.2, 0);
-  const orbit2 = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.006, 8, 160), gold);
-  orbit2.rotation.set(1.0, -0.5, 0.3);
-
-  /* Glints */
-  const count = 70;
-  const pos = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    const r = 1.6 + Math.random() * 1.6;
-    const t = Math.random() * Math.PI * 2;
-    const p = Math.acos(2 * Math.random() - 1);
-    pos.set([r * Math.sin(p) * Math.cos(t), r * Math.cos(p) * 0.7, r * Math.sin(p) * Math.sin(t)], i * 3);
-  }
-  const dustGeo = new THREE.BufferGeometry();
-  dustGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const dust = new THREE.Points(
-    dustGeo,
-    new THREE.PointsMaterial({ color: 0xfff1d0, size: 0.03, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })
-  );
-
-  const rig = new THREE.Group();
-  rig.add(gem, orbit, orbit2, dust);
-  scene.add(rig);
-
-  const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-  window.addEventListener(
+  pin.addEventListener(
     'pointermove',
     (e) => {
-      pointer.tx = (e.clientX / window.innerWidth) * 2 - 1;
-      pointer.ty = (e.clientY / window.innerHeight) * 2 - 1;
+      const r = pin.getBoundingClientRect();
+      pin.style.setProperty('--shx', `${(((e.clientX - r.left) / Math.max(1, r.width)) * 100).toFixed(1)}%`);
+      pin.style.setProperty('--shy', `${(((e.clientY - r.top) / Math.max(1, r.height)) * 100).toFixed(1)}%`);
     },
     { passive: true }
   );
 
-  const wrap = canvas.parentElement;
-  let halfW = 1;
-  const resize = () => {
-    const w = wrap.clientWidth;
-    const h = wrap.clientHeight;
-    if (!w || !h) return;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    halfW = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z * camera.aspect;
-  };
-  new ResizeObserver(resize).observe(wrap);
-  resize();
-
-  let visible = true;
-  new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(wrap.parentElement);
-
-  const clock = new THREE.Clock();
-  let lastDeep = '';
-  const frame = () => {
-    requestAnimationFrame(frame);
-    if (!visible) return;
-    const dt = Math.min(clock.getDelta(), 0.05);
-    const t = clock.elapsedTime;
-
-    pointer.x += (pointer.tx - pointer.x) * 0.05;
-    pointer.y += (pointer.ty - pointer.y) * 0.05;
-
-    const [r, g, b] = mixPalette(state.gem, 'gem');
-    color.setRGB(r, g, b, THREE.SRGBColorSpace);
-    inner.color.copy(color);
-    inner.emissive.copy(color).multiplyScalar(0.55);
-    outer.color.copy(color);
-
-    const deep = `rgb(${mixPalette(state.gem, 'deep').map(Math.round).join(' ')})`;
-    if (deep !== lastDeep) {
-      state.stage.style.setProperty('--ah-bg', deep);
-      lastDeep = deep;
+  let on = 0;
+  return () => {
+    const p = pinProgress(section, pin);
+    const idx = Math.min(paras.length - 1, Math.floor(p * paras.length * 0.999));
+    if (idx !== on) {
+      on = idx;
+      paras.forEach((el, i) => el.classList.toggle('is-on', i === idx));
+      if (n) n.textContent = String(idx + 1).padStart(2, '0');
     }
+    const gem = paras[idx].dataset.gem || 'ruby';
+    section.dataset.gem = gem;
+    if (gemLabel) gemLabel.textContent = GEM_NAMES[gem] || gem;
+    section.style.setProperty('--sp', ((idx + 1) / paras.length).toFixed(3));
 
-    if (!reduceMotion) {
-      gem.rotation.y += dt * 0.35;
-      orbit.rotation.z += dt * 0.12;
-      orbit2.rotation.z -= dt * 0.08;
-      dust.rotation.y += dt * 0.04;
-      dust.material.opacity = 0.5 + Math.sin(t * 1.7) * 0.2;
-    }
-    rig.position.x = state.x * halfW + pointer.x * 0.15;
-    rig.position.y = state.y + Math.sin(t * 0.8) * 0.06 - pointer.y * 0.1;
-    rig.rotation.x = pointer.y * 0.2;
-    rig.rotation.y = pointer.x * 0.35;
-    rig.scale.setScalar(state.scale);
-    canvas.style.opacity = state.opacity;
-
-    renderer.render(scene, camera);
+    /* the light glides between paragraph positions */
+    const c = clamp(p * LIGHTS.length - 0.5, 0, LIGHTS.length - 1);
+    const a = LIGHTS[Math.floor(c)];
+    const b = LIGHTS[Math.min(LIGHTS.length - 1, Math.floor(c) + 1)];
+    const t = ease(c - Math.floor(c));
+    pin.style.setProperty('--lx', `${lerp(a.x, b.x, t).toFixed(1)}%`);
+    pin.style.setProperty('--ly', `${lerp(a.y, b.y, t).toFixed(1)}%`);
+    pin.style.setProperty('--lc', a.c.map((v, k) => Math.round(lerp(v, b.c[k], t))).join(' '));
   };
-  frame();
-  return true;
 }
 
-/* ---------- story ---------- */
+function initBeliefs(root) {
+  const section = root.querySelector('[data-bl]');
+  if (!section) return () => {};
+  const mqWrap = section.querySelector('[data-bl-mq-wrap]');
+  const mq = section.querySelector('[data-bl-mq]');
+  const lineR = section.querySelector('[data-mq-r]');
+  const lineL = section.querySelector('[data-mq-l]');
+  const items = [...section.querySelectorAll('[data-bl-item]')];
+  const slides = [...section.querySelectorAll('[data-bl-slide]')];
+  const list = section.querySelector('[data-bl-list]');
+  const frameCount = section.querySelector('[data-bl-count]');
+  const frameTitle = section.querySelector('[data-bl-title]');
+  const frameProg = section.querySelector('[data-bl-prog]');
 
-async function init(root) {
-  if (root.dataset.ahReady) return;
-  root.dataset.ahReady = '1';
+  let activeIdx = 0;
+  let hovering = false;
+  const totalStr = String(items.length).padStart(2, '0');
 
-  const stage = root.querySelector('[data-stage]');
-  const isDesk = window.matchMedia('(min-width: 750px)').matches;
-  const state = { gem: 0, x: isDesk ? 0.5 : 0, y: isDesk ? 0 : 0.85, scale: isDesk ? 1 : 0.72, opacity: 1, stage };
-
-  const gemWords = [];
-  root.querySelectorAll('[data-gem-words]').forEach((el) => gemWords.push(...markGemWords(el).filter(Boolean)));
-  const names = [...root.querySelectorAll('[data-gem-names] span')];
-  let activeGem = -1;
-  const setGem = (v) => {
-    const i = Math.round(v);
-    if (i === activeGem) return;
-    activeGem = i;
-    names.forEach((n, k) => n.classList.toggle('is-active', k === i));
-    gemWords.forEach((w) => {
-      const lit = Number(w.dataset.gem) === i;
-      w.classList.toggle('is-lit', lit);
-      if (lit) w.style.setProperty('--ah-lit', PALETTE[i].lit);
-    });
+  const setActive = (idx) => {
+    if (idx < 0 || idx >= items.length) return;
+    activeIdx = idx;
+    items.forEach((el, i) => el.classList.toggle('is-active', i === idx));
+    slides.forEach((el, i) => el.classList.toggle('is-active', i === idx));
+    if (frameCount) frameCount.textContent = `${String(idx + 1).padStart(2, '0')} / ${totalStr}`;
+    if (frameTitle) frameTitle.textContent = items[idx].dataset.title || '';
+    if (frameProg) frameProg.style.setProperty('--bl-prog', ((idx + 1) / Math.max(1, items.length)).toFixed(3));
   };
-  setGem(0);
 
-  const canvas = root.querySelector('[data-gem]');
-  createGem(canvas, state).then((ok) => {
-    if (!ok) canvas.parentElement.classList.add('is-static');
-  });
+  if (list) {
+    list.addEventListener('pointerover', (e) => {
+      const item = e.target.closest?.('[data-bl-item]');
+      if (!item) return;
+      hovering = true;
+      setActive(Number(item.dataset.idx) || 0);
+    });
+    list.addEventListener('focusin', (e) => {
+      const item = e.target.closest?.('[data-bl-item]');
+      if (!item) return;
+      hovering = true;
+      setActive(Number(item.dataset.idx) || 0);
+    });
+    list.addEventListener('click', (e) => {
+      const item = e.target.closest?.('[data-bl-item]');
+      if (!item) return;
+      setActive(Number(item.dataset.idx) || 0);
+    });
+    list.addEventListener('pointerleave', () => {
+      hovering = false;
+    });
+  }
 
-  if (reduceMotion) return;
+  return () => {
+    const H = window.innerHeight || 1;
+    if (mqWrap && mq && lineR && lineL) {
+      const r = mqWrap.getBoundingClientRect();
+      /* -1 when entering bottom, 0 at viewport center, +1 when leaving top */
+      const center = r.top + r.height / 2;
+      const t = clamp((H / 2 - center) / (H * 0.85), -1, 1);
+      const shift = t * -42;
+      lineR.style.setProperty('--mqx-r', `${shift.toFixed(2)}%`);
+      lineL.style.setProperty('--mqx-l', `${(-shift).toFixed(2)}%`);
+      mq.style.setProperty('--mqy', `${(t * 28).toFixed(1)}px`);
+    }
 
-  try {
-    await loadScript(GSAP);
-    await loadScript(SCROLL_TRIGGER);
-  } catch {
+    let closestIdx = activeIdx;
+    let closestDist = Infinity;
+    items.forEach((item, i) => {
+      const r = item.getBoundingClientRect();
+      const enter = clamp((H * 0.94 - r.top) / (H * 0.34));
+      const enterP = clamp((H * 0.9 - r.top) / (H * 0.42));
+      item.style.setProperty('--enter', ease(enter).toFixed(3));
+      item.style.setProperty('--enter-p', ease(enterP).toFixed(3));
+
+      const dist = Math.abs(r.top + r.height / 2 - H * 0.45);
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestIdx = i;
+      }
+    });
+
+    if (!hovering && items.length) setActive(closestIdx);
+  };
+}
+
+function initFurniture(root) {
+  const line = root.querySelector('[data-line]');
+  const bar = root.querySelector('[data-bar]');
+  const label = root.querySelector('[data-bar-ch]');
+  const hero = root.querySelector('.ha-hero');
+  const drift = root.querySelector('[data-drift]');
+  const drift2 = root.querySelector('[data-drift-2]');
+  const chapters = [...root.querySelectorAll('[data-ch]')];
+  let on = -1;
+  return () => {
+    const H = window.innerHeight;
+    const r = root.getBoundingClientRect();
+    line?.style.setProperty('--p', clamp(-r.top / Math.max(1, r.height - H)).toFixed(4));
+    const past = r.bottom < H * 0.9;
+    line?.classList.toggle('is-off', past);
+    bar?.classList.toggle('is-off', past);
+
+    if (hero && drift) {
+      const h = hero.getBoundingClientRect();
+      if (h.bottom > 0) drift.style.setProperty('--py', `${(-h.top * 0.18).toFixed(1)}px`);
+    }
+    if (drift2) {
+      const w = drift2.parentElement.getBoundingClientRect();
+      if (w.bottom > 0 && w.top < H) drift2.style.setProperty('--py2', `${((w.top + w.height / 2 - H / 2) * -0.08).toFixed(1)}px`);
+    }
+
+    let idx = 0;
+    chapters.forEach((c, i) => {
+      if (c.getBoundingClientRect().top <= H * 0.5) idx = i;
+    });
+    if (idx !== on && label) {
+      on = idx;
+      label.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(chapters.length).padStart(2, '0')} — ${chapters[idx].dataset.ch || ''}`;
+    }
+    return chapters[idx]?.dataset.gem || 'none';
+  };
+}
+
+function initDot(root) {
+  const dot = root.querySelector('[data-dot]');
+  if (!dot || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  let tx = 0;
+  let ty = 0;
+  let x = 0;
+  let y = 0;
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      tx = e.clientX;
+      ty = e.clientY;
+      dot.classList.add('is-on');
+      dot.classList.toggle('is-big', !!e.target.closest?.('a, button'));
+    },
+    { passive: true }
+  );
+  document.addEventListener('pointerleave', () => dot.classList.remove('is-on'));
+  const tick = () => {
+    x = lerp(x, tx, 0.22);
+    y = lerp(y, ty, 0.22);
+    dot.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+function initStone(root) {
+  const stone = root.querySelector('[data-stone]');
+  if (!stone) return () => {};
+  const mobile = window.matchMedia('(max-width: 749px)');
+  const list = POSES.map((a) => ({ ...a, atEl: root.querySelector(a.at), posEl: root.querySelector(a.pos) })).filter(
+    (a) => a.atEl && a.posEl
+  );
+  const variants = [...stone.querySelectorAll('[data-v]')];
+  let shown = 'ruby';
+  let spin = false;
+  const show = (gem) => {
+    if (gem === shown || !variants.length) return;
+    shown = gem;
+    variants.forEach((v) => v.classList.toggle('is-on', v.dataset.v === gem));
+  };
+
+  const KEYS = ['px', 'py', 'w', 'rz', 'ry', 'rx', 'o', 'b'];
+  const pose = {};
+  const target = {};
+  const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+
+  const centre = (el) => {
+    const r = el.getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  };
+
+  const measure = (gem) => {
+    if (gem === 'all') spin = true;
+    else {
+      spin = false;
+      if (GEMS.includes(gem)) show(gem);
+    }
+    if (!list.length) return;
+    const mid = window.innerHeight / 2;
+    const sched = list.map((a) => {
+      const r = a.atEl.getBoundingClientRect();
+      return r.top + a.f * r.height - mid;
+    });
+    let i = 0;
+    while (i < list.length - 1 && sched[i + 1] <= 0) i++;
+    const A = list[i];
+    const B = list[Math.min(i + 1, list.length - 1)];
+    const t = sched[0] > 0 || A === B ? 0 : ease(clamp(-sched[i] / (sched[i + 1] - sched[i])));
+    const [ax, ay] = centre(A.posEl);
+    const [bx, by] = centre(B.posEl);
+    target.px = lerp(ax, bx, t);
+    target.py = lerp(ay, by, t);
+    const wOf = (a) => (mobile.matches ? MOBILE_W[a.w] || a.w * 2 : a.w);
+    target.w = lerp(wOf(A), wOf(B), t);
+    for (const k of ['rz', 'ry', 'rx', 'o', 'b']) target[k] = lerp(A[k], B[k], t);
+    if (sched[0] > 0) target.o = 0;
+  };
+
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      mouse.tx = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.ty = (e.clientY / window.innerHeight) * 2 - 1;
+    },
+    { passive: true }
+  );
+
+  let first = true;
+  const render = (time) => {
+    for (const k of KEYS) {
+      const goal = target[k] ?? 0;
+      pose[k] = first || pose[k] == null ? goal : lerp(pose[k], goal, k === 'px' || k === 'py' ? 0.22 : 0.1);
+    }
+    first = false;
+    if (spin) show(GEMS[Math.floor(time / 1500) % GEMS.length]);
+    mouse.x = lerp(mouse.x, mouse.tx, 0.05);
+    mouse.y = lerp(mouse.y, mouse.ty, 0.05);
+    const bob = Math.sin(time / 1800);
+    const vw = window.innerWidth / 100;
+    const st = stone.style;
+    st.opacity = clamp(pose.o).toFixed(3);
+    st.setProperty('--sx', `${(pose.px + mouse.x * 8).toFixed(1)}px`);
+    st.setProperty('--sy', `${(pose.py + mouse.y * 6 + bob * 5).toFixed(1)}px`);
+    st.setProperty('--sw', `${(pose.w * vw).toFixed(1)}px`);
+    st.setProperty('--srz', `${pose.rz.toFixed(2)}deg`);
+    st.setProperty('--sry', `${(pose.ry + mouse.x * 6 + bob * 2).toFixed(2)}deg`);
+    st.setProperty('--srx', `${(pose.rx - mouse.y * 4).toFixed(2)}deg`);
+    st.setProperty('--sb', pose.b.toFixed(3));
+    requestAnimationFrame(render);
+  };
+
+  measure('ruby');
+  requestAnimationFrame(render);
+  return measure;
+}
+
+function initReveals(root) {
+  const items = [...root.querySelectorAll('.ha-in')];
+  if (!('IntersectionObserver' in window)) {
+    items.forEach((el) => el.classList.add('is-in'));
     return;
   }
-  const { gsap, ScrollTrigger } = window;
-  gsap.registerPlugin(ScrollTrigger);
-
-  /* From 990px the theme scrolls inside .page-wrapper, not the window. */
-  const wrapper = document.querySelector('.page-wrapper');
-  const usesWrapper = wrapper && getComputedStyle(wrapper).overflowY !== 'visible' && wrapper.scrollHeight > wrapper.clientHeight;
-  if (usesWrapper) {
-    wrapper.style.scrollBehavior = 'auto';
-    ScrollTrigger.defaults({ scroller: wrapper, pinType: 'transform' });
-  }
-
-  const ctx = gsap.context(() => {
-    const mm = gsap.matchMedia();
-
-    /* Hero: words rise in on load. */
-    const heroWords = splitWords(root.querySelector('.ah-hero [data-split-rise]'), true);
-    gsap
-      .timeline({ delay: 0.15 })
-      .from('[data-hero-eyebrow]', { opacity: 0, y: 14, duration: 0.8, ease: 'power2.out' })
-      .from(heroWords, { yPercent: 110, rotate: 4, duration: 1.2, ease: 'expo.out', stagger: 0.045 }, '-=0.5')
-      .from('[data-hero-line]', { opacity: 0, y: 24, duration: 1, ease: 'power3.out' }, '-=0.6')
-      .from('[data-scroll-cue]', { opacity: 0, duration: 0.8 }, '-=0.4');
-
-    /* Hero → chapter one: the gem drifts across and grows; hero copy lifts away. */
-    gsap
-      .timeline({ scrollTrigger: { trigger: '[data-hero]', start: 'top top', end: 'bottom top', scrub: 1 } })
-      .to(state, { x: isDesk ? -0.48 : 0, y: isDesk ? 0 : 0.95, scale: isDesk ? 1.02 : 0.8, ease: 'none' }, 0)
-      .to('.ah-hero__copy', { y: -120, opacity: 0, ease: 'none' }, 0)
-      .to('[data-scroll-cue]', { opacity: 0, ease: 'none', duration: 0.2 }, 0);
-
-    /* Chapter one: heading rises, then the gem turns sapphire → ruby → emerald. */
-    const ch1Title = splitWords(root.querySelector('.ah-ch1 [data-split-rise]'), true);
-    gsap.from(ch1Title, {
-      yPercent: 110,
-      duration: 1.1,
-      ease: 'expo.out',
-      stagger: 0.05,
-      scrollTrigger: { trigger: '[data-ch1]', start: 'top 40%' },
-    });
-
-    gsap
-      .timeline({
-        scrollTrigger: {
-          trigger: '[data-ch1]',
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: 1,
-          onUpdate: () => setGem(state.gem),
-        },
-      })
-      .to(state, { gem: 0, duration: 0.6 })
-      .to(state, { gem: 1, duration: 0.6, ease: 'power1.inOut' })
-      .to(state, { gem: 1, duration: 0.5 })
-      .to(state, { gem: 2, duration: 0.6, ease: 'power1.inOut' })
-      .to(state, { gem: 2, duration: 0.6 })
-      .to(state, { scale: isDesk ? 0.9 : 0.6, opacity: 0.2, duration: 0.4 });
-
-    /* Paragraphs fill in word by word as you read. */
-    root.querySelectorAll('[data-scrub-words]').forEach((el) => {
-      const words = splitWords(el);
-      gsap.fromTo(
-        words,
-        { opacity: 0.14 },
-        {
-          opacity: 1,
-          ease: 'none',
-          stagger: 0.1,
-          scrollTrigger: {
-            trigger: el.closest('[data-ch1]') ? '[data-ch1]' : el,
-            start: el.closest('[data-ch1]') ? 'top -10%' : 'top 80%',
-            end: el.closest('[data-ch1]') ? '60% bottom' : 'bottom 45%',
-            scrub: true,
-          },
-        }
-      );
-    });
-
-    /* The distance: products float at different depths. */
-    const cloud = root.querySelector('[data-cloud]');
-    if (cloud) {
-      cloud.querySelectorAll('[data-depth]').forEach((card) => {
-        const d = parseFloat(card.dataset.depth);
-        gsap.fromTo(
-          card,
-          { y: 260 * d, z: -300 + d * 220, rotateY: (Math.random() - 0.5) * 30, rotateX: 10 },
-          {
-            y: -260 * d,
-            rotateY: (Math.random() - 0.5) * 30,
-            rotateX: -10,
-            ease: 'none',
-            scrollTrigger: { trigger: '[data-distance]', start: 'top bottom', end: 'bottom top', scrub: true },
-          }
-        );
-      });
-    }
-
-    /* The question: held on screen while it is asked, then HASTI rises. */
-    const quoteWords = splitWords(root.querySelector('[data-q-quote]'));
-    const brandChars = splitChars(root.querySelector('[data-brand]'));
-    gsap.set(quoteWords, { opacity: 0.08, filter: 'blur(6px)' });
-    gsap
-      .timeline({
-        scrollTrigger: { trigger: '[data-question]', start: 'top top', end: '+=230%', pin: true, scrub: 1, anticipatePin: 1 },
-      })
-      .from('[data-q-lead]', { opacity: 0, y: 20, duration: 0.3 })
-      .to(quoteWords, { opacity: 1, filter: 'blur(0px)', stagger: 0.06, duration: 0.3 })
-      .from('[data-q-became]', { opacity: 0, y: 20, duration: 0.4 }, '+=0.2')
-      .from(brandChars, { yPercent: 105, rotateX: -95, opacity: 0, stagger: 0.12, duration: 0.6, ease: 'power3.out' })
-      .to({}, { duration: 0.5 });
-
-    /* Big display headings: letters rise in. */
-    root.querySelectorAll('[data-split-chars]').forEach((el) => {
-      gsap.from(splitChars(el), {
-        yPercent: 115,
-        duration: 1,
-        ease: 'expo.out',
-        stagger: 0.02,
-        scrollTrigger: { trigger: el, start: 'top 85%' },
-      });
-    });
-
-    /* Gentle fade-ups */
-    ScrollTrigger.batch(root.querySelectorAll('[data-fade]'), {
-      start: 'top 88%',
-      onEnter: (els) => gsap.from(els, { opacity: 0, y: 36, duration: 1.1, ease: 'power3.out', stagger: 0.12, overwrite: true }),
-      once: true,
-    });
-
-    /* Detail cards: line drawings draw themselves. */
-    const drawCard = (card, containerAnimation) => {
-      const paths = card.querySelectorAll('.ah-card__art > *');
-      paths.forEach((p) => {
-        const len = (p.getTotalLength ? p.getTotalLength() : 400) + 2;
-        gsap.set(p, { strokeDasharray: len, strokeDashoffset: len, opacity: 0 });
-      });
-      /* Cards already on screen draw as the row scrolls into view; the rest as they slide in. */
-      const onScreen = !containerAnimation || card.getBoundingClientRect().left < window.innerWidth * 0.85;
-      gsap.to(paths, {
-        strokeDashoffset: 0,
-        opacity: 1,
-        duration: 1.6,
-        ease: 'power2.inOut',
-        stagger: 0.15,
-        scrollTrigger: onScreen
-          ? { trigger: card, start: 'top 75%' }
-          : { trigger: card, containerAnimation, start: 'left 85%' },
-      });
-    };
-
-    const wrap = root.querySelector('[data-track-wrap]');
-    const track = root.querySelector('[data-track]');
-    mm.add('(min-width: 750px)', () => {
-      wrap.classList.add('is-pinned');
-      const distance = () => Math.max(0, track.scrollWidth - wrap.clientWidth);
-      const slide = gsap.to(track, {
-        x: () => -distance(),
-        ease: 'none',
-        scrollTrigger: {
-          trigger: wrap,
-          start: 'top top',
-          end: () => '+=' + distance(),
-          pin: true,
-          scrub: 1,
-          invalidateOnRefresh: true,
-        },
-      });
-      track.querySelectorAll('.ah-card').forEach((c) => drawCard(c, slide));
-      return () => wrap.classList.remove('is-pinned');
-    });
-    mm.add('(max-width: 749px)', () => {
-      track.querySelectorAll('.ah-card').forEach((c) => drawCard(c));
-    });
-
-    /* Craft image: opens like a curtain. */
-    root.querySelectorAll('[data-clip]').forEach((fig) => {
-      const img = fig.querySelector('img');
-      gsap
-        .timeline({ scrollTrigger: { trigger: fig, start: 'top 85%', end: 'center 45%', scrub: 1 } })
-        .fromTo(fig, { clipPath: 'inset(18% 12% 18% 12%)' }, { clipPath: 'inset(0% 0% 0% 0%)', ease: 'none' }, 0)
-        .fromTo(img, { scale: 1.3 }, { scale: 1, ease: 'none' }, 0);
-    });
-
-    root.querySelectorAll('[data-parallax] img').forEach((img) => {
-      gsap.fromTo(
-        img,
-        { yPercent: -8, scale: 1.18 },
-        { yPercent: 8, ease: 'none', scrollTrigger: { trigger: img.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } }
-      );
-    });
-
-    /* Inseparable: the ring and the stone come together. */
-    gsap
-      .timeline({
-        scrollTrigger: { trigger: '[data-insep]', start: 'top top', end: '+=160%', pin: true, scrub: 1, anticipatePin: 1 },
-      })
-      .from('[data-insep-l1]', { opacity: 0, y: 30, duration: 0.3 })
-      .fromTo('[data-insep-ring]', { x: -170, rotate: -30 }, { x: 0, rotate: 0, duration: 1, ease: 'power2.inOut' }, '<')
-      .fromTo('[data-insep-gem]', { x: 170, rotate: 40, scale: 1.25 }, { x: 0, rotate: 0, scale: 1, duration: 1, ease: 'power2.inOut' }, '<')
-      .from('[data-insep-l2]', { opacity: 0, y: 30, duration: 0.4 })
-      .to('[data-insep] svg', { scale: 1.06, duration: 0.3 }, '<');
-
-    /* Point-of-view words flip up one by one. */
-    gsap.from(root.querySelectorAll('[data-words] span'), {
-      yPercent: 100,
-      rotateX: -80,
-      opacity: 0,
-      stagger: 0.18,
-      duration: 1.2,
-      ease: 'expo.out',
-      scrollTrigger: { trigger: '[data-words]', start: 'top 80%' },
-    });
-
-    /* Closing: the underline draws itself under "a little different". */
-    const closing = root.querySelector('[data-closing]');
-    const underline = closing && highlightClosing(closing);
-    if (closing) {
-      const words = splitWords(closing, true);
-      const tl = gsap.timeline({ scrollTrigger: { trigger: closing, start: 'top 80%' } });
-      tl.from(words, { yPercent: 110, duration: 1, ease: 'expo.out', stagger: 0.04 });
-      if (underline) {
-        const len = underline.getTotalLength();
-        gsap.set(underline, { strokeDasharray: len, strokeDashoffset: len });
-        tl.to(underline, { strokeDashoffset: 0, duration: 1, ease: 'power2.inOut' }, '-=0.3');
+  root.classList.add('is-ready');
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        e.target.classList.add('is-in');
+        io.unobserve(e.target);
       }
-    }
-  }, root);
-
-  root._ahCtx = ctx;
-  document.fonts?.ready.then(() => ScrollTrigger.refresh());
-  window.addEventListener('load', () => ScrollTrigger.refresh(), { once: true });
+    },
+    { rootMargin: '0px 0px -8% 0px', threshold: 0.1 }
+  );
+  items.forEach((el) => io.observe(el));
+  setTimeout(() => items.forEach((el) => el.classList.add('is-in')), 6000);
 }
 
-const boot = () => document.querySelectorAll('[data-ah]').forEach(init);
-boot();
+function init(root) {
+  if (root.dataset.haReady) return;
+  root.dataset.haReady = '1';
+  if (reduceMotion) return;
 
+  root.classList.add('is-js');
+  initEntrance(root).then(() => root.classList.add('is-open'));
+  initReveals(root);
+
+  /* The theme's sticky header slides part of itself away; follow what is actually visible. */
+  const header = document.querySelector('#header-component') || document.querySelector('header');
+  const syncHeader = () => {
+    if (header) root.style.setProperty('--ha-top', `${Math.max(0, Math.round(header.getBoundingClientRect().bottom))}px`);
+  };
+
+  const story = initStory(root);
+  const beliefs = initBeliefs(root);
+  const furniture = initFurniture(root);
+  const stone = initStone(root);
+  initDot(root);
+
+  let queued = false;
+  const onScroll = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      syncHeader();
+      story();
+      beliefs();
+      stone(furniture());
+    });
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  /* From 990px the theme scrolls inside .page-wrapper rather than the window. */
+  document.querySelector('.page-wrapper')?.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
+  onScroll();
+}
+
+const boot = () => document.querySelectorAll('[data-ha]').forEach(init);
+boot();
 document.addEventListener('shopify:section:load', (e) => {
-  const root = e.target.querySelector('[data-ah]');
+  const root = e.target.querySelector('[data-ha]');
   if (root) init(root);
-});
-document.addEventListener('shopify:section:unload', (e) => {
-  const root = e.target.querySelector('[data-ah]');
-  root?._ahCtx?.revert();
 });

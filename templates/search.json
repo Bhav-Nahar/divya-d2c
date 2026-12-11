@@ -36,7 +36,7 @@
           "static": true,
           "settings": {
             "width": "custom",
-            "custom_width": 50
+            "custom_width": 100
           },
           "blocks": {}
         }

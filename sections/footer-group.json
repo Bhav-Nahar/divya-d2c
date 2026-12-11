@@ -16,11 +16,14 @@
       "settings": {
         "menu": "footer",
         "logo_height": 64,
-        "tagline": "",
-        "contact_heading": "Contact us",
-        "contact": "<p><a href=\"mailto:hello@example.com\">hello@example.com</a></p><p><a href=\"tel:+910000000000\">+91 00000 00000</a></p><p>10 AM – 9 PM</p>",
-        "background_color": "#1f1b18",
-        "text_color": "#f4eee8"
+        "tagline": "The feeling of a colour. Gemstones since 1995.",
+        "show_newsletter": false,
+        "newsletter_heading": "Atelier notes",
+        "newsletter_placeholder": "Enter your email",
+        "contact_heading": "Atelier",
+        "contact": "<p>Gemstones since 1995</p><p>Mon – Sat · 10 AM – 7 PM IST</p><p><a href=\"/pages/about-hasti\">About HASTI</a></p>",
+        "background_color": "#0b0b0c",
+        "text_color": "#f1ede4"
       }
     },
     "footer_utilities_jLGE8U": {
@@ -29,7 +32,7 @@
         "footer_copyright_jweRK8": {
           "type": "footer-copyright",
           "settings": {
-            "show_powered_by": true,
+            "show_powered_by": false,
             "font_size": "0.75rem",
             "case": "none"
           },
@@ -51,7 +54,7 @@
             "youtube_url": "https://www.youtube.com/",
             "tiktok_url": "https://www.tiktok.com/",
             "twitter_url": "https://x.com/",
-            "icon_color": "#f4eee8"
+            "icon_color": "#f1ede4"
           },
           "blocks": {}
         }
@@ -66,8 +69,8 @@
         "section_width": "page-width",
         "gap": 24,
         "divider_thickness": 1,
-        "divider_color": "#ffffff26",
-        "background_color": "#1f1b18",
+        "divider_color": "#f1ede41f",
+        "background_color": "#0b0b0c",
         "padding-block-start": 20,
         "padding-block-end": 24
       }

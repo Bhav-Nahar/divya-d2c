@@ -44,12 +44,41 @@
         .card-hover-effect-subtle-zoom .collection-card__image,
         .card-hover-effect-subtle-zoom .product-card__image {
           overflow: hidden;
-          transition: transform var(--hover-transition-duration) var(--hover-transition-timing);
+          transition:
+            transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1),
+            box-shadow 0.55s cubic-bezier(0.2, 0.7, 0.2, 1);
+        }
+
+        .card-hover-effect-subtle-zoom .card-gallery img,
+        .card-hover-effect-subtle-zoom .collection-card__image img,
+        .card-hover-effect-subtle-zoom .product-card__image img {
+          transition: transform 0.75s cubic-bezier(0.2, 0.7, 0.2, 1);
+          will-change: transform;
         }
 
         .card-hover-effect-subtle-zoom .product-card:hover .card-gallery,
         .card-hover-effect-subtle-zoom .collection-card:hover .collection-card__image,
-        .card-hover-effect-subtle-zoom .product-card:hover .product-card__image,
+        .card-hover-effect-subtle-zoom .product-card:hover .product-card__image {
+          transform: translateY(-2px);
+          box-shadow: 0 14px 32px rgb(0 0 0 / 0.08);
+        }
+
+        .card-hover-effect-subtle-zoom .product-card:hover .card-gallery img,
+        .card-hover-effect-subtle-zoom .collection-card:hover .collection-card__image img,
+        .card-hover-effect-subtle-zoom .product-card:hover .product-card__image img {
+          transform: scale(1.055);
+        }
+
+        .card-hover-effect-subtle-zoom .product-card .product-title,
+        .card-hover-effect-subtle-zoom .product-card :is(h3, h4, .h4) {
+          transition: opacity 0.35s ease;
+        }
+
+        .card-hover-effect-subtle-zoom .product-card:hover .product-title,
+        .card-hover-effect-subtle-zoom .product-card:hover :is(h3, h4, .h4) {
+          opacity: 0.72;
+        }
+
         .card-hover-effect-subtle-zoom .predictive-search-results__card:hover {
           transform: scale(var(--hover-subtle-zoom-amount));
         }

@@ -86,10 +86,13 @@
   .header-logo {
     display: flex;
     height: 100%;
-    font-size: var(--font-size--md);
-    font-family: var(--font-family);
-    font-weight: var(--font-weight);
+    font-size: clamp(1.35rem, 1.8vw, 1.85rem);
+    font-family: var(--font-heading--family, var(--font-family));
+    font-weight: 500;
     font-style: var(--font-style);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    line-height: 1;
     color: var(--color-foreground);
     justify-content: center;
     align-items: center;
