@@ -81,16 +81,19 @@
         {% endif %}
       "
     >
-      <button
-        class="button close-button menu-drawer__close-button focus-inset"
-        type="button"
-        aria-label="{{ 'actions.close' | t }}"
-        on:click="/close"
-      >
-        <span class="svg-wrapper header-drawer-icon header-drawer-icon--close">
-          {{- 'icon-close-menu.svg' | inline_asset_content -}}
-        </span>
-      </button>
+      <div class="menu-drawer__header">
+        <span class="menu-drawer__brand">{{ shop.name }}</span>
+        <button
+          class="button close-button menu-drawer__close-button focus-inset"
+          type="button"
+          aria-label="{{ 'actions.close' | t }}"
+          on:click="/close"
+        >
+          <span class="svg-wrapper header-drawer-icon header-drawer-icon--close">
+            {{- 'icon-close-menu.svg' | inline_asset_content -}}
+          </span>
+        </button>
+      </div>
       <nav
         class="menu-drawer__navigation"
         style="
@@ -253,6 +256,7 @@
                     {% endif %}
                   >
                     <span class="menu-drawer__menu-item-text wrap-text">{{ link.title | escape }}</span>
+                    <span class="menu-drawer__arrow" aria-hidden="true">→</span>
                   </a>
                 {% endif %}
               </li>
@@ -582,12 +586,23 @@
                     {% endif %}
                   >
                     <span class="menu-drawer__menu-item-text wrap-text">{{ link.title | escape }}</span>
+                    <span class="menu-drawer__arrow" aria-hidden="true">→</span>
                   </a>
                 {%- endif -%}
               </li>
             {%- endfor -%}
           {% endif %}
         </ul>
+        {%- if data_header_drawer_type == 'mobile-drawer' -%}
+          <div class="menu-drawer__secondary menu-drawer__animated-element" style="--menu-drawer-animation-index: {{ linklist.links.size | plus: 1 }};">
+            <a class="menu-drawer__sec-link" href="{{ routes.all_products_collection_url }}">Shop All</a>
+            <a class="menu-drawer__sec-link" href="/pages/about-hasti">Our Story</a>
+            {%- if shop.customer_accounts_enabled -%}
+              <a class="menu-drawer__sec-link" href="{{ routes.account_url }}">{% if customer %}Account{% else %}Log in{% endif %}</a>
+            {%- endif -%}
+            <a class="menu-drawer__sec-link" href="/pages/contact">Contact</a>
+          </div>
+        {%- endif -%}
       </nav>
       <div
         class="menu-drawer__utility-links menu-drawer__animated-element"
@@ -743,8 +758,12 @@
       {% if top_level_featured_collections.size > 0 or top_level_featured_products_collection.products_count > 0 %}
         <div
           class="menu-drawer__featured-content"
-          style="--menu-drawer-animation-index: {{ linklist.links.size | plus: 1 }};"
+          style="--menu-drawer-animation-index: {{ linklist.links.size | plus: 2 }};"
         >
+          <div class="menu-drawer__featured-head menu-drawer__animated-element">
+            <span class="menu-drawer__featured-kicker">Curated Pieces</span>
+            <a class="menu-drawer__featured-all" href="{{ routes.all_products_collection_url }}">View all →</a>
+          </div>
           <ul class="menu-drawer__featured-content-list menu-drawer__animated-element list-unstyled">
             {% if top_level_featured_collections.size > 0 %}
               {%- for collection in top_level_featured_collections limit: max_featured_items -%}
@@ -811,9 +830,93 @@
     height: var(--icon-size-xs);
   }
 
+  .menu-drawer__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--padding-md) var(--padding-sm) var(--padding-md) var(--drawer-padding);
+    border-bottom: 1px solid rgb(var(--color-foreground-rgb) / 0.08);
+    flex-shrink: 0;
+  }
+
+  .menu-drawer__brand {
+    font-family: var(--font-heading--family, serif);
+    font-size: 1.15rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-foreground);
+  }
+
+  .menu-drawer__arrow {
+    font-size: 0.95rem;
+    opacity: 0.42;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+    flex-shrink: 0;
+  }
+
+  .menu-drawer__menu-item:active .menu-drawer__arrow,
+  .menu-drawer__menu-item:hover .menu-drawer__arrow {
+    opacity: 0.9;
+    transform: translateX(3px);
+  }
+
+  .menu-drawer__secondary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    padding: var(--padding-lg) var(--drawer-padding) var(--padding-sm);
+  }
+
+  .menu-drawer__sec-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid rgb(var(--color-foreground-rgb) / 0.14);
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--color-foreground);
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .menu-drawer__sec-link:active,
+  .menu-drawer__sec-link:hover {
+    background-color: var(--color-foreground);
+    color: var(--color-background);
+  }
+
   .menu-drawer__featured-content {
     z-index: var(--layer-base);
     container-type: inline-size;
+    margin-top: auto;
+    padding-top: var(--padding-md);
+    border-top: 1px solid rgb(var(--color-foreground-rgb) / 0.08);
+  }
+
+  .menu-drawer__featured-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0 var(--drawer-padding) var(--padding-sm);
+  }
+
+  .menu-drawer__featured-kicker {
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgb(var(--color-foreground-rgb) / 0.55);
+  }
+
+  .menu-drawer__featured-all {
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--color-foreground);
   }
 
   .menu-drawer__featured-content--childlist {
@@ -822,29 +925,28 @@
 
   .menu-drawer__featured-content-list {
     display: flex;
-    gap: 1em;
+    gap: 0.85rem;
     overflow-x: auto;
-    padding-block-end: var(--padding-lg);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding: 0 var(--drawer-padding) var(--padding-xl);
+  }
+
+  .menu-drawer__featured-content-list::-webkit-scrollbar {
+    display: none;
   }
 
   .menu-drawer__featured-content-list-item {
     flex: 0 0 auto;
+    scroll-snap-align: start;
   }
 
   .menu-drawer__featured-content-list-item--product {
-    width: 35cqi;
+    width: 42cqi;
   }
 
   .menu-drawer__featured-content-list-item--collection img.resource-card__image {
     width: 80cqi;
-  }
-
-  .menu-drawer__featured-content-list-item:first-child {
-    margin-inline-start: var(--margin-xl);
-  }
-
-  .menu-drawer__featured-content-list-item:last-child {
-    margin-inline-end: var(--margin-xl);
   }
 
   .menu-drawer__navigation {
@@ -1010,7 +1112,7 @@
   }
 
   .menu-drawer__list-item--divider {
-    border-block-end: 1px solid var(--color-border);
+    border-block-end: 1px solid rgb(var(--color-foreground-rgb) / 0.08);
   }
 
   .menu-drawer__list-item--deep:not(.menu-drawer__list-item--divider) .menu-drawer__menu {
@@ -1084,12 +1186,14 @@
   }
 
   .menu-drawer__menu-item--mainlist {
-    min-height: calc(2 * var(--padding-lg) + var(--icon-size-xs));
+    min-height: 3.35rem;
+    padding-block: 0.85rem;
     font-family: var(--menu-top-level-font-family);
     font-style: var(--menu-top-level-font-style);
-    font-weight: var(--menu-top-level-font-weight);
-    font-size: var(--menu-top-level-font-size);
-    line-height: var(--menu-top-level-font-line-height);
+    font-weight: 400;
+    font-size: 1.15rem;
+    letter-spacing: 0.1em;
+    line-height: 1.2;
     text-transform: var(--menu-top-level-font-case);
     color: var(--menu-top-level-font-color);
     justify-content: space-between;
